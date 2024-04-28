@@ -166,7 +166,7 @@ void Case::set_file_names(std::string file_name) {
  * - Update pressure boundary conditions after each iteration of the SOR solver Done
  * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
  * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
- * - Write vtk files using output_vtk() function TODO
+ * - Write vtk files using output_vtk() function DONE
  *
  * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
  * interface and/or common functions. You need to define functions with individual functionalities in inherited
@@ -213,6 +213,8 @@ void Case::simulate() {
                 break;
             }
         }
+
+        _field.calculate_velocities(_grid);
 
         if (t > output_counter) {
             output_vtk(timestep, 0);
