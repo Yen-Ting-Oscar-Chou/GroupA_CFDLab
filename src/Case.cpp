@@ -216,7 +216,7 @@ void Case::simulate() {
 
         if (t > output_counter) {
             output_vtk(timestep, 0);
-            std::cout << t / _t_end << "% done\n";
+            std::cout << 100 * t / _t_end << "% done\n";
             output_counter += _output_freq;
         }
 
