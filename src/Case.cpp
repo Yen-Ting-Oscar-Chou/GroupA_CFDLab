@@ -157,12 +157,12 @@ void Case::set_file_names(std::string file_name) {
  * This function is the main simulation loop. In the simulation loop, following steps are required
  * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
  *   using applyVelocity() member function of Boundary class DONE
- * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class. DONE
- *   Flux consists of diffusion and convection part, which are located in Discretization class
- * - Apply Flux boundary conditions using applyFlux() TODO
- * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class TODO
- * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance TODO
- *   or the maximum number of the iterations are performed using solve() member function of PressureSolver
+ * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
+ *   Flux consists of diffusion and convection part, which are located in Discretization class DONE
+ * - Apply Flux boundary conditions using applyFlux() DONE
+ * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class DONE
+ * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
+ *   or the maximum number of the iterations are performed using solve() member function of PressureSolver TODO
  * - Update pressure boundary conditions after each iteration of the SOR solver TODO
  * - Calculate the velocities u and v using calculate_velocities() member function of Fields class TODO
  * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
@@ -191,6 +191,13 @@ void Case::simulate() {
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
+        for (auto &boundary: _boundaries) {
+            boundary->applyFlux(_field);
+        }
+
+        // Calculate RHS of pressure equation
+        _field.calculate_rs(_grid);
+
 
         // Update time
         t += dt;
