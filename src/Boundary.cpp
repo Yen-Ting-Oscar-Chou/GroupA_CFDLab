@@ -11,8 +11,8 @@ FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells, std::map<int, do
 
 void FixedWallBoundary::applyVelocity(Fields &field) {
   for (auto cell:_cells){
-    field.u(cell->i(),cell->j())=0;
-    field.v(cell->i(),cell->j())=0;
+    field.u(cell->i(), cell->j()) = -field.u(cell->i() + 1, cell->j());
+    field.v(cell->i(), cell->j()) = -field.v(cell->i(), cell->j() + 1);
   }
 }
 
@@ -28,8 +28,8 @@ MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, std::map<int, 
 
 void MovingWallBoundary::applyVelocity(Fields &field) {
   for (auto cell:_cells){
-    field.u(cell->i(),cell->j())=1;
-    field.v(cell->i(),cell->j())=0;
+      field.u(cell->i(), cell->j()) = 2. - field.u(cell->i() + 1, cell->j()); // assume MovingWallBoundary at top
+      field.v(cell->i(), cell->j()) = -field.v(cell->i(), cell->j() + 1);
   }
 }
 
