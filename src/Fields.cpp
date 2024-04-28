@@ -16,7 +16,21 @@ Fields::Fields(double nu, double dt, double tau, int imax, int jmax, double UI, 
     _RS = Matrix<double>(imax + 2, jmax + 2, 0.0);
 }
 
-void Fields::calculate_fluxes(Grid &grid) {}
+void Fields::calculate_fluxes(Grid &grid) {
+    for (int i = 1; i <= grid.size_x(); i++) {
+        for (int j = 1; j <= grid.size_y(); j++) {
+            // F
+            auto convective_f = Discretization::convection_u(_U, _V, i, j);
+            auto diffusive_f = _nu * Discretization::laplacian(_U, i, j);
+            _F(i,j) = _U(i,j) + _dt * (diffusive_f + convective_f + _gx);
+
+            // G
+            auto convective_g = Discretization::convection_v(_U, _V, i, j);
+            auto diffusive_g = _nu * Discretization::laplacian(_V, i, j);
+            _G(i,j) = _V(i,j) + _dt * (diffusive_g + convective_g + _gy);
+        }
+    }
+}
 
 void Fields::calculate_rs(Grid &grid) {}
 
@@ -40,7 +54,10 @@ double Fields::calculate_dt(Grid &grid) {
     auto dt1 = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
     auto dt2 = grid.dx() / umax;
     auto dt3 = grid.dy() / vmax;
-    return _tau * std::min({dt1, dt2, dt3});
+
+    // TODO: set in class?
+    _dt = _tau * std::min({dt1, dt2, dt3});
+    return _dt;
 }
 
 double &Fields::p(int i, int j) { return _P(i, j); }
