@@ -190,6 +190,8 @@ void Case::simulate() {
     double output_counter = _output_freq;
     int num_max_iter = 0;
 
+    output_vtk(0, 0);
+
     std::cout << "Progess: \n";
 
     while (t < _t_end) {
