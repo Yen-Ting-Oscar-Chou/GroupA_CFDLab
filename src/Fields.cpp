@@ -30,6 +30,18 @@ void Fields::calculate_fluxes(Grid &grid) {
             _G(i,j) = _V(i,j) + _dt * (diffusive_g + convective_g + _gy);
         }
     }
+
+    // Boundary of F
+    for (int j = 1; j <= grid.size_y(); j++) {
+        _F(0, j) = _U(0, j);
+        _F(grid.size_x(), j) = _U(grid.size_x(), j);
+    }
+
+    // Boundary of G
+    for (int i = 1; i <= grid.size_x(); i++) {
+        _G(i, 0) = _V(i, 0);
+        _G(i, grid.size_y()) = _V(i, grid.size_y());
+    }
 }
 
 void Fields::calculate_rs(Grid &grid) {}
