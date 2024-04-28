@@ -54,7 +54,11 @@ double Discretization::convection_v(const Matrix<double> &U, const Matrix<double
     return - duv_dx - dv2_dy;
 }
 
-double Discretization::laplacian(const Matrix<double> &A, int i, int j) {}
+double Discretization::laplacian(const Matrix<double> &A, int i, int j) {
+    auto d2_dx2 = (A(i+1,j) - 2 * A(i,j) + A(i-1,j)) / (_dx * _dx);
+    auto d2_dy2 = (A(i,j+1) - 2 * A(i,j) + A(i,j-1)) / (_dy * _dy);
+    return d2_dx2 + d2_dy2;
+}
 
 double Discretization::sor_helper(const Matrix<double> &P, int i, int j) {
     double result = (P(i + 1, j) + P(i - 1, j)) / (_dx * _dx) + (P(i, j + 1) + P(i, j - 1)) / (_dy * _dy);
