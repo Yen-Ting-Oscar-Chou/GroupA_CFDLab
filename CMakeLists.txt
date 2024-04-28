@@ -32,11 +32,11 @@ include(${VTK_USE_FILE})
 target_include_directories(fluidchen PUBLIC include)
 
 # Add Compiler warnings (Try to write clean code!)
-target_compile_options(fluidchen PRIVATE -Wall -Wextra)
+target_compile_options(fluidchen PRIVATE -Wall -Wextra -g)
 
 # if you use external libraries you have to link them like
 target_link_libraries(fluidchen PRIVATE MPI::MPI_CXX)
 target_link_libraries(fluidchen PRIVATE ${VTK_LIBRARIES})
-
+vtk_module_autoinit(TARGETS fluidchen MODULES ${VTK_LIBRARIES})
 # If you write tests, you can include your subdirectory (in this case tests) as done here
 # Testing
