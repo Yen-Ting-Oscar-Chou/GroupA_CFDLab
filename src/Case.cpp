@@ -156,7 +156,7 @@ void Case::set_file_names(std::string file_name) {
 /**
  * This function is the main simulation loop. In the simulation loop, following steps are required
  * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
- *   using applyVelocity() member function of Boundary class
+ *   using applyVelocity() member function of Boundary class DONE
  * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
  *   Flux consists of diffusion and convection part, which are located in Discretization class
  * - Apply Flux boundary conditions using applyFlux()
@@ -165,7 +165,7 @@ void Case::set_file_names(std::string file_name) {
  *   or the maximum number of the iterations are performed using solve() member function of PressureSolver
  * - Update pressure boundary conditions after each iteration of the SOR solver
  * - Calculate the velocities u and v using calculate_velocities() member function of Fields class
- * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class
+ * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
  * - Write vtk files using output_vtk() function
  *
  * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
@@ -175,11 +175,24 @@ void Case::set_file_names(std::string file_name) {
  * For information about the classes and functions, you can check the header files.
  */
 void Case::simulate() {
-
     double t = 0.0;
     double dt = _field.dt();
     int timestep = 0;
     double output_counter = 0.0;
+
+    while (t < _t_end) {
+        // Variable time step
+        dt = _field.calculate_dt(_grid);
+
+        // Set velocity boundary conditions
+        for (auto &boundary: _boundaries) {
+            boundary->applyVelocity(_field);
+        }
+
+        // Update time
+        t += dt;
+        timestep++;
+    }
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
