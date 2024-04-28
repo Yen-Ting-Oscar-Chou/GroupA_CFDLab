@@ -2,7 +2,22 @@
 
 Boundary::Boundary(std::vector<Cell *> cells) : _cells(cells) {}
 
-void Boundary::applyFlux(Fields &field) {}
+void Boundary::applyFlux(Fields &field) {
+    auto imax = field.p_matrix().num_cols() - 2;
+    auto jmax = field.p_matrix().num_rows() - 2;
+
+    // Boundary of F
+    for (int j = 1; j <= jmax; j++) {
+        field.f(0, j) = field.u(0, j);
+        field.f(imax, j) = field.u(imax, j);
+    }
+
+    // Boundary of G
+    for (int i = 1; i <= imax; i++) {
+        field.g(i, 0) = field.v(i, 0);
+        field.g(i, jmax) = field.v(i, jmax);
+    }
+}
 
 FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells) : Boundary(cells) {}
 
