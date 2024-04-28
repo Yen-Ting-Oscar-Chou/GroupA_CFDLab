@@ -22,7 +22,26 @@ void Fields::calculate_rs(Grid &grid) {}
 
 void Fields::calculate_velocities(Grid &grid) {}
 
-double Fields::calculate_dt(Grid &grid) { return _dt; }
+double Fields::calculate_dt(Grid &grid) {
+    double umax = 0.;
+    double vmax = 0.;
+
+    for (int i = 1; i <= grid.size_x(); i++) {
+        for (int j = 1; j <= grid.size_y(); j++) {
+            if (abs(u(i, j)) > umax) {
+                umax = abs(u(i, j));
+            }
+            if (abs(v(i, j)) > vmax) {
+                vmax = abs(v(i, j));
+            }
+        }
+    }
+
+    auto dt1 = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
+    auto dt2 = grid.dx() / umax;
+    auto dt3 = grid.dy() / vmax;
+    return _tau * std::min({dt1, dt2, dt3});
+}
 
 double &Fields::p(int i, int j) { return _P(i, j); }
 double &Fields::u(int i, int j) { return _U(i, j); }
