@@ -40,7 +40,14 @@ void Fields::calculate_rs(Grid &grid) {
     }
 }
 
-void Fields::calculate_velocities(Grid &grid) {}
+void Fields::calculate_velocities(Grid &grid) {
+    for (int i = 1; i <= grid.size_x(); i++) {
+        for (int j = 1; j <= grid.size_y(); j++) {
+            _U(i,j) = _F(i,j) - _dt / grid.dx() * (_P(i+1,j) - _P(i,j));
+            _V(i,j) = _G(i,j) - _dt / grid.dy() * (_P(i,j+1) - _P(i,j));
+        }
+    }
+}
 
 double Fields::calculate_dt(Grid &grid) {
     double umax = 0.;
@@ -61,7 +68,6 @@ double Fields::calculate_dt(Grid &grid) {
     auto dt2 = grid.dx() / umax;
     auto dt3 = grid.dy() / vmax;
 
-    // TODO: set in class?
     _dt = _tau * std::min({dt1, dt2, dt3});
     return _dt;
 }

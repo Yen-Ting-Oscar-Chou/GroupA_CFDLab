@@ -162,9 +162,9 @@ void Case::set_file_names(std::string file_name) {
  * - Apply Flux boundary conditions using applyFlux() DONE
  * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class DONE
  * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
- *   or the maximum number of the iterations are performed using solve() member function of PressureSolver TODO
- * - Update pressure boundary conditions after each iteration of the SOR solver TODO
- * - Calculate the velocities u and v using calculate_velocities() member function of Fields class TODO
+ *   or the maximum number of the iterations are performed using solve() member function of PressureSolver DONE
+ * - Update pressure boundary conditions after each iteration of the SOR solver Done
+ * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
  * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
  * - Write vtk files using output_vtk() function TODO
  *
@@ -178,10 +178,11 @@ void Case::simulate() {
     double t = 0.0;
     double dt = _field.dt();
     int timestep = 0;
-    double output_counter = 0.0;
+    double output_counter = _output_freq;
 
     while (t < _t_end) {
         // Variable time step
+        // TODO: Set to minimum of user value and maximal value?
         dt = _field.calculate_dt(_grid);
 
         // Set velocity boundary conditions
@@ -198,6 +199,26 @@ void Case::simulate() {
         // Calculate RHS of pressure equation
         _field.calculate_rs(_grid);
 
+        // Solve Poisson equation
+        for (int i = 0; i < _max_iter; i++) {
+            auto res = _pressure_solver->solve(_field, _grid, _boundaries);
+
+            // Apply pressure boundary conditions
+            for (auto &boundary: _boundaries) {
+                boundary->applyPressure(_field);
+            }
+
+            // Stop if desired tolerance reached
+            if (res < _tolerance) {
+                break;
+            }
+        }
+
+        if (t > output_counter) {
+            output_vtk(timestep, 0);
+            std::cout << t / _t_end << "% done\n";
+            output_counter += _output_freq;
+        }
 
         // Update time
         t += dt;
