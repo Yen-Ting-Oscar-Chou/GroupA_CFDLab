@@ -157,16 +157,16 @@ void Case::set_file_names(std::string file_name) {
  * This function is the main simulation loop. In the simulation loop, following steps are required
  * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
  *   using applyVelocity() member function of Boundary class DONE
- * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
+ * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class. DONE
  *   Flux consists of diffusion and convection part, which are located in Discretization class
- * - Apply Flux boundary conditions using applyFlux()
- * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class
- * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
+ * - Apply Flux boundary conditions using applyFlux() TODO
+ * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class TODO
+ * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance TODO
  *   or the maximum number of the iterations are performed using solve() member function of PressureSolver
- * - Update pressure boundary conditions after each iteration of the SOR solver
- * - Calculate the velocities u and v using calculate_velocities() member function of Fields class
+ * - Update pressure boundary conditions after each iteration of the SOR solver TODO
+ * - Calculate the velocities u and v using calculate_velocities() member function of Fields class TODO
  * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
- * - Write vtk files using output_vtk() function
+ * - Write vtk files using output_vtk() function TODO
  *
  * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
  * interface and/or common functions. You need to define functions with individual functionalities in inherited
@@ -188,6 +188,9 @@ void Case::simulate() {
         for (auto &boundary: _boundaries) {
             boundary->applyVelocity(_field);
         }
+
+        // Calculate fluxes
+        _field.calculate_fluxes(_grid);
 
         // Update time
         t += dt;
