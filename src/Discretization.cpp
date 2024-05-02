@@ -18,16 +18,16 @@ double Discretization::convection_u(const Matrix<double> &U, const Matrix<double
         ((U(i,j) + U(i+1,j)) / 2) * ((U(i,j) + U(i+1,j)) / 2)
         - ((U(i-1,j) + U(i,j)) / 2) * ((U(i-1,j) + U(i,j)) / 2);
     auto donor_cell =
-        abs(U(i,j) + U(i+1,j)) / 2 * (U(i,j) - U(i+1,j)) / 2
-        - abs(U(i-1,j) + U(i,j)) / 2 * (U(i-1,j) - U(i,j)) / 2;
+        std::abs(U(i,j) + U(i+1,j)) / 2 * (U(i,j) - U(i+1,j)) / 2
+        - std::abs(U(i-1,j) + U(i,j)) / 2 * (U(i-1,j) - U(i,j)) / 2;
     auto du2_dx = (central_difference + _gamma * donor_cell) / _dx;
 
     auto central_difference_2 =
         (V(i,j) + V(i+1,j)) / 2 * (U(i,j) + U(i,j+1)) / 2
         - (V(i,j-1) + V(i+1,j-1)) / 2 * (U(i,j-1) + U(i,j)) / 2;
     auto donor_cell_2 =
-        abs(V(i,j) + V(i+1,j)) / 2 * (U(i,j) - U(i,j+1)) / 2
-        - abs(V(i,j-1) + V(i+1,j-1)) / 2 * (U(i,j-1) - U(i,j)) / 2;
+        std::abs(V(i,j) + V(i+1,j)) / 2 * (U(i,j) - U(i,j+1)) / 2
+        - std::abs(V(i,j-1) + V(i+1,j-1)) / 2 * (U(i,j-1) - U(i,j)) / 2;
     auto duv_dy = (central_difference_2 + _gamma * donor_cell_2) / _dy;
 
     return - du2_dx - duv_dy;
@@ -39,16 +39,16 @@ double Discretization::convection_v(const Matrix<double> &U, const Matrix<double
         (U(i,j) + U(i,j+1)) / 2 * (V(i,j) + V(i+1,j)) / 2
         - (U(i-1,j) + U(i-1,j+1)) / 2 * (V(i-1,j) + V(i,j)) / 2;
     auto donor_cell =
-        abs(U(i,j) + U(i,j+1)) / 2 * (V(i,j) - V(i+1,j)) / 2
-        - abs(U(i-1,j) + U(i-1,j+1)) / 2 * (V(i-1,j) - V(i,j)) / 2;
+        std::abs(U(i,j) + U(i,j+1)) / 2 * (V(i,j) - V(i+1,j)) / 2
+        - std::abs(U(i-1,j) + U(i-1,j+1)) / 2 * (V(i-1,j) - V(i,j)) / 2;
     auto duv_dx = (central_difference + _gamma * donor_cell) / _dx;
 
     auto central_difference_2 =
         ((V(i,j) + V(i,j+1)) / 2) * ((V(i,j) + V(i,j+1)) / 2)
         - ((V(i,j-1) + V(i,j)) / 2) * ((V(i,j-1) + V(i,j)) / 2);
     auto donor_cell_2 =
-        abs(V(i,j) + V(i,j+1)) / 2 * (V(i,j) - V(i,j+1)) / 2
-        - abs(V(i,j-1) + V(i,j)) / 2 * (V(i,j-1) - V(i,j)) / 2;
+        std::abs(V(i,j) + V(i,j+1)) / 2 * (V(i,j) - V(i,j+1)) / 2
+        - std::abs(V(i,j-1) + V(i,j)) / 2 * (V(i,j-1) - V(i,j)) / 2;
     auto dv2_dy = (central_difference_2 + _gamma * donor_cell_2) / _dy;
 
     return - duv_dx - dv2_dy;
