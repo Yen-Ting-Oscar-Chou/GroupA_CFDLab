@@ -1,6 +1,6 @@
 
 #include <algorithm>
-#include <iostream>
+#include <cmath>
 
 #include "Communication.hpp"
 #include "Fields.hpp"
@@ -55,11 +55,11 @@ double Fields::calculate_dt(Grid &grid) {
 
     for (int i = 1; i <= grid.size_x(); i++) {
         for (int j = 1; j <= grid.size_y(); j++) {
-            if (abs(u(i, j)) > umax) {
-                umax = abs(u(i, j));
+            if (std::abs(u(i, j)) > umax) {
+                umax = std::abs(u(i, j));
             }
-            if (abs(v(i, j)) > vmax) {
-                vmax = abs(v(i, j));
+            if (std::abs(v(i, j)) > vmax) {
+                vmax = std::abs(v(i, j));
             }
         }
     }
