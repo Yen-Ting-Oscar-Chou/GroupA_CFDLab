@@ -192,7 +192,7 @@ void Case::simulate() {
 
     output_vtk(0, 0);
 
-    std::cout << "Progess: \n";
+    std::cout << "Progress: \n";
 
     while (t < _t_end) {
         // Variable time step
