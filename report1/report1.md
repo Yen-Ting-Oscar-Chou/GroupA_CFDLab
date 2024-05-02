@@ -67,3 +67,19 @@ This fact is the reason multi-grid schemes are used: Coarser grids can get rid o
 | 0.002   | 0.011        | 0.79 %                    |
 | 0.0005  | 0.013        | 0.50 %                    |
 | 0.0001  | 0.019        | 0.44 %                    |
+
+The step size increases with decreasing $\nu$, and the maximum iterations first increase and then decrease again. \
+While the step size decreasing is expected, it should be inversely proportional to $\nu$. This is not the case because the other stability conditions take over, which depend on the grid size and maximum velocity. The reason `dt` still decreases is that with lower viscosity, the fluid cannot be dragged along as strongly and the maximum velocity decreases. For the maximum iterations, two aspects compete:
+- With lower viscosity, the peak pressure is a lot lower, and the SOR, which tries to relax the pressure, has an easier job.
+- Additionally, the system takes longer to reach equilibrium, and the previously mentioned aspect in problem 6 is relevant.
+
+$\nu = 0.01$:
+![nu_0.01_t_end.png](nu_0.01_t_end.png)
+$\nu = 0.002$:
+![nu_0.002_t_end.png](nu_0.002_t_end.png)
+$\nu = 0.0005$:
+![nu_0.0005_t_end.png](nu_0.0005_t_end.png)
+$\nu = 0.0001$:
+![nu_0.0001_t_end.png](nu_0.0001_t_end.png)
+
+In these pictures, one can recognize that the fluid cannot be dragged along as easily, so peak velocities are lower.
