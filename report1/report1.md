@@ -51,19 +51,19 @@ For this problem, `dt` is set to a fixed value of $0.05$.
 | `imax`, `jmax` | maximum iterations in SOR |
 |----------------|---------------------------|
 | 16             | 0 %                       |
-| 32             | 93.6 %                    |
+| 32             | 0.7 %                     |
 | 64             | 100 %                     |
 | 128            | 100 %                     |
 
-For the coarse grid, every time step convergences. Finer grids lead to more maximum iterations, at a certain point, this saturates to 100 %. \
+For the coarse grids, every time step convergences. Finer grids lead to more maximum iterations, at a certain point, this saturates to 100 %. \
 This fact is the reason multi-grid schemes are used: Coarser grids can get rid of low-frequency wave modes much easier and thus converge faster.
 
 
 ## Problem 8
 
-| `nu`    | maximum iterations in SOR |
-|---------|---------------------------|
-| 0.01    | 0.76 %                    |
-| 0.002   | 1.85 %                    |
-| 0.0005  | 0.50 %                    |
-| 0.0001  | 0.44 %                    |
+| `nu`    | average `dt` | maximum iterations in SOR |
+|---------|--------------|---------------------------|
+| 0.01    | 0.005        | 0.76 %                    |
+| 0.002   | 0.011        | 0.79 %                    |
+| 0.0005  | 0.013        | 0.50 %                    |
+| 0.0001  | 0.019        | 0.44 %                    |
