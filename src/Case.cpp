@@ -91,6 +91,12 @@ Case::Case(std::string file_name, int argn, char **args) {
     _grid = Grid(_geom_name, domain);
     _field = Fields(nu, dt, tau, _grid.domain().size_x, _grid.domain().size_y, UI, VI, PI);
 
+    if (dt == 0.) {
+        std::cout << "Using variable time stepping.\n";
+    } else {
+        std::cout << "Using time step " << dt << ".\n";
+    }
+
     _discretization = Discretization(domain.dx, domain.dy, gamma);
     _pressure_solver = std::make_unique<SOR>(omg);
     _max_iter = itermax;
@@ -104,6 +110,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     if (not _grid.fixed_wall_cells().empty()) {
         _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells()));
     }
+
+    std::cout << std::endl;
 }
 
 void Case::set_file_names(std::string file_name) {
@@ -177,13 +185,19 @@ void Case::set_file_names(std::string file_name) {
 void Case::simulate() {
     double t = 0.0;
     double dt = _field.dt();
+    bool variable = dt == 0.;
     int timestep = 0;
     double output_counter = _output_freq;
+    int num_max_iter = 0;
+
+    output_vtk(0, 0);
+
+    std::cout << "Progress: \n";
 
     while (t < _t_end) {
         // Variable time step
-        // TODO: Set to minimum of user value and maximal value?
-        dt = _field.calculate_dt(_grid);
+        // If user chose 0, use dynamic time stepping
+        if (variable) dt = _field.calculate_dt(_grid);
 
         // Set velocity boundary conditions
         for (auto &boundary: _boundaries) {
@@ -200,6 +214,7 @@ void Case::simulate() {
         _field.calculate_rs(_grid);
 
         // Solve Poisson equation
+        bool reached_tolerance = false;
         for (int i = 0; i < _max_iter; i++) {
             auto res = _pressure_solver->solve(_field, _grid, _boundaries);
 
@@ -210,15 +225,23 @@ void Case::simulate() {
 
             // Stop if desired tolerance reached
             if (res < _tolerance) {
+                reached_tolerance = true;
                 break;
             }
+        }
+        if (!reached_tolerance) {
+            num_max_iter++;
         }
 
         _field.calculate_velocities(_grid);
 
         if (t > output_counter) {
             output_vtk(timestep, 0);
-            std::cout << 100 * t / _t_end << "% done\n";
+            std::cout << 100 * t / _t_end << "% done";
+            if (variable) {
+                std::cout << " (dt = " << dt << ")";
+            }
+            std::cout << "\n";
             output_counter += _output_freq;
         }
 
@@ -226,6 +249,11 @@ void Case::simulate() {
         t += dt;
         timestep++;
     }
+
+    std::cout << "\n\nSummary:\n";
+    std::cout << "Number of iterations: " << timestep << "\n";
+    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
+              << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
 }
 
 void Case::output_vtk(int timestep, int my_rank) {

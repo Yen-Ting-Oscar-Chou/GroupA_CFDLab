@@ -25,23 +25,24 @@ FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells, std::map<int, do
     : Boundary(cells), _wall_temperature(wall_temperature) {}
 
 void FixedWallBoundary::applyVelocity(Fields &field) {
-    auto imax = field.p_matrix().num_cols() - 2;
-
     for (auto cell : _cells) {
         // left boundary
-        if (cell->i() == 0) {
+        if (cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = 0.;
             field.v(cell->i(), cell->j()) = -field.v(cell->i() + 1, cell->j());
+        }
         // right boundary
-        } else if (cell->i() == imax + 1) {
+        if (cell->is_border(border_position::LEFT)) {
             field.u(cell->i() - 1, cell->j()) = 0.;
             field.v(cell->i(), cell->j()) = -field.v(cell->i() - 1, cell->j());
+        }
         // bottom boundary
-        } else if (cell->j() == 0) {
+        if (cell->is_border(border_position::TOP)) {
             field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() + 1);
             field.v(cell->i(), cell->j()) = 0.;
+        }
         // top boundary
-        } else {
+        if (cell->is_border(border_position::BOTTOM)) {
             field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
             field.v(cell->i(), cell->j() - 1) = 0.;
         }
@@ -49,20 +50,21 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
 }
 
 void FixedWallBoundary::applyPressure(Fields &field) {
-    auto imax = field.p_matrix().num_cols() - 2;
-
     for (auto cell : _cells) {
         // left boundary
-        if (cell->i() == 0) {
+        if (cell->is_border(border_position::RIGHT)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
+        }
         // right boundary
-        } else if (cell->i() == imax + 1) {
+        if (cell->is_border(border_position::LEFT)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
+        }
         // bottom boundary
-        } else if (cell->j() == 0) {
+        if (cell->is_border(border_position::TOP)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
+        }
         // top boundary
-        } else {
+        if (cell->is_border(border_position::BOTTOM)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
         }
     }
@@ -77,28 +79,46 @@ MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, std::map<int, 
     : Boundary(cells), _wall_velocity(wall_velocity), _wall_temperature(wall_temperature) {}
 
 void MovingWallBoundary::applyVelocity(Fields &field) {
-    // assume MovingWallBoundary at top
     for (auto cell : _cells) {
-        field.u(cell->i(), cell->j()) = 2. - field.u(cell->i(), cell->j() - 1);
-        field.v(cell->i(), cell->j() - 1) = 0.;
+        // left boundary
+        if (cell->is_border(border_position::RIGHT)) {
+            field.u(cell->i(), cell->j()) = 0.;
+            field.v(cell->i(), cell->j()) = 2. - field.v(cell->i() + 1, cell->j());
+        }
+        // right boundary
+        if (cell->is_border(border_position::LEFT)) {
+            field.u(cell->i() - 1, cell->j()) = 0.;
+            field.v(cell->i(), cell->j()) = 2. - field.v(cell->i() - 1, cell->j());
+        }
+        // bottom boundary
+        if (cell->is_border(border_position::TOP)) {
+            field.u(cell->i(), cell->j()) = 2. - field.u(cell->i(), cell->j() + 1);
+            field.v(cell->i(), cell->j()) = 0.;
+        }
+        // top boundary
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.u(cell->i(), cell->j()) = 2. - field.u(cell->i(), cell->j() - 1);
+            field.v(cell->i(), cell->j() - 1) = 0.;
+        }
     }
 }
 
 void MovingWallBoundary::applyPressure(Fields &field) {
-    auto imax = field.p_matrix().num_cols() - 2;
-
     for (auto cell : _cells) {
         // left boundary
-        if (cell->i() == 0) {
+        if (cell->is_border(border_position::RIGHT)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
+        }
         // right boundary
-        } else if (cell->i() == imax + 1) {
+        if (cell->is_border(border_position::LEFT)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
+        }
         // bottom boundary
-        } else if (cell->j() == 0) {
+        if (cell->is_border(border_position::TOP)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
+        }
         // top boundary
-        } else {
+        if (cell->is_border(border_position::BOTTOM)) {
             field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
         }
     }
