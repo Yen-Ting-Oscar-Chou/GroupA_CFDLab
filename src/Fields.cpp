@@ -5,8 +5,8 @@
 #include "Communication.hpp"
 #include "Fields.hpp"
 
-Fields::Fields(double nu, double dt, double tau, int imax, int jmax, double UI, double VI, double PI)
-    : _nu(nu), _dt(dt), _tau(tau) {
+Fields::Fields(double nu, double alpha, double beta, double dt, double tau, int imax, int jmax, double UI, double VI, double PI)
+    : _nu(nu), _alpha(alpha), _beta(beta), _dt(dt), _tau(tau) {
     _U = Matrix<double>(imax + 2, jmax + 2, UI);
     _V = Matrix<double>(imax + 2, jmax + 2, VI);
     _P = Matrix<double>(imax + 2, jmax + 2, PI);

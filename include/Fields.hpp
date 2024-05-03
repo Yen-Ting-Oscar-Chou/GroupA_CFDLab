@@ -25,7 +25,10 @@ class Fields {
      * @param[in] initial pressure
      *
      */
-    Fields(double _nu, double _dt, double _tau, int imax, int jmax, double UI, double VI, double PI);
+    Fields(
+        double _nu, double _alpha, double _beta,
+        double _dt, double _tau, int imax, int jmax, double UI, double VI, double PI
+        );
 
     /**
      * @brief Calculates the convective and diffusive fluxes in x and y
@@ -102,6 +105,10 @@ class Fields {
 
     /// kinematic viscosity
     double _nu;
+    /// thermal diffusivity
+    double _alpha;
+    /// thermal extension coefficient
+    double _beta;
     /// gravitional acceleration in x direction
     double _gx{0.0};
     /// gravitional acceleration in y direction
