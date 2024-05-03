@@ -46,7 +46,7 @@ As the dynamic time stepping also chooses a step size of $0.005$, this mathemati
 
 ## Problem 7
 
-For this problem, `dt` is set to a fixed value of $0.05$.
+For this problem, `dt` is set to a fixed value of $0.05$, and `nu` is $0.001$.
 
 | `imax`, `jmax` | maximum iterations in SOR |
 |----------------|---------------------------|
