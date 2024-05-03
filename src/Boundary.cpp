@@ -90,21 +90,25 @@ void MovingWallBoundary::applyVelocity(Fields &field) {
         // left boundary
         if (cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = 0.;
-            field.v(cell->i(), cell->j()) = 2. - field.v(cell->i() + 1, cell->j());
+            field.v(cell->i(), cell->j()) = 2. * _wall_velocity[cell->wall_id()]
+                                            - field.v(cell->i() + 1, cell->j());
         }
         // right boundary
         if (cell->is_border(border_position::LEFT)) {
             field.u(cell->i() - 1, cell->j()) = 0.;
-            field.v(cell->i(), cell->j()) = 2. - field.v(cell->i() - 1, cell->j());
+            field.v(cell->i(), cell->j()) = 2. * _wall_velocity[cell->wall_id()]
+                                            - field.v(cell->i() - 1, cell->j());
         }
         // bottom boundary
         if (cell->is_border(border_position::TOP)) {
-            field.u(cell->i(), cell->j()) = 2. - field.u(cell->i(), cell->j() + 1);
+            field.u(cell->i(), cell->j()) = 2. * _wall_velocity[cell->wall_id()]
+                                            - field.u(cell->i(), cell->j() + 1);
             field.v(cell->i(), cell->j()) = 0.;
         }
         // top boundary
         if (cell->is_border(border_position::BOTTOM)) {
-            field.u(cell->i(), cell->j()) = 2. - field.u(cell->i(), cell->j() - 1);
+            field.u(cell->i(), cell->j()) = 2. * _wall_velocity[cell->wall_id()]
+                                            - field.u(cell->i(), cell->j() - 1);
             field.v(cell->i(), cell->j() - 1) = 0.;
         }
     }
