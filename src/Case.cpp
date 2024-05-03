@@ -23,25 +23,30 @@ Case::Case(std::string file_name, int argn, char **args) {
     // Read input parameters
     const int MAX_LINE_LENGTH = 1024;
     std::ifstream file(file_name);
-    double nu{};        /* viscosity   */
-    double UI{};        /* velocity x-direction */
-    double VI{};        /* velocity y-direction */
-    double PI{};        /* pressure */
-    double TI{};        /* temperature */
-    double GX{};        /* gravitation x-direction */
-    double GY{};        /* gravitation y-direction */
-    double xlength{};   /* length of the domain x-dir. */
-    double ylength{};   /* length of the domain y-dir. */
-    double dt{};        /* time step */
-    int imax{};         /* number of cells x-direction */
-    int jmax{};         /* number of cells y-direction */
-    double gamma{};     /* uppwind differencing factor */
-    double omg{};       /* relaxation factor */
-    double tau{};       /* safety factor for time step */
-    double alpha{};     /* thermal diffusivity */
-    double beta{};      /* thermal extension coefficient */
-    int itermax{};      /* max. number of iterations for pressure per time step */
-    double eps{};       /* accuracy bound for pressure */
+    double nu{};                        /* viscosity */
+    double UI{};                        /* velocity x-direction */
+    double VI{};                        /* velocity y-direction */
+    double UIN{};                       /* inlet velocity x-direction */
+    double VIN{};                       /* inlet velocity y-direction */
+    double PI{};                        /* pressure */
+    double TI{};                        /* temperature */
+    double GX{};                        /* gravitation x-direction */
+    double GY{};                        /* gravitation y-direction */
+    double xlength{};                   /* length of the domain x-dir. */
+    double ylength{};                   /* length of the domain y-dir. */
+    double dt{};                        /* time step */
+    int imax{};                         /* number of cells x-direction */
+    int jmax{};                         /* number of cells y-direction */
+    double gamma{};                     /* uppwind differencing factor */
+    double omg{};                       /* relaxation factor */
+    double tau{};                       /* safety factor for time step */
+    int itermax{};                      /* max. number of iterations for pressure per time step */
+    double eps{};                       /* accuracy bound for pressure */
+    bool energy_eq{};                   /* whether to use the energy equation */
+    double alpha{};                     /* thermal diffusivity */
+    double beta{};                      /* thermal extension coefficient */
+    int num_walls{};                    /* number of walls */
+    std::map<int, double> wall_temp{};  /* wall temperatures */
 
     if (file.is_open()) {
 
@@ -65,6 +70,8 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "dt_value") file >> _output_freq;
                 if (var == "UI") file >> UI;
                 if (var == "VI") file >> VI;
+                if (var == "UIN") file >> UIN;
+                if (var == "VIN") file >> VIN;
                 if (var == "GX") file >> GX;
                 if (var == "GY") file >> GY;
                 if (var == "PI") file >> PI;
@@ -72,7 +79,21 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "itermax") file >> itermax;
                 if (var == "imax") file >> imax;
                 if (var == "jmax") file >> jmax;
-                if (var == "geom_name") file >> _geom_name;
+                if (var == "geo_file") file >> _geom_name;
+                if (var == "num_walls") file >> num_walls;
+                if (var == "energy_eq") {
+                    std::string temp{};
+                    file >> temp;
+                    if (temp == "on" || temp == "true") {
+                        energy_eq = true;
+                    } else {
+                        energy_eq = false;
+                    }
+                }
+                if (var.rfind("wall_temp_", 0) == 0) {
+                    int num = stoi(var.substr(10));
+                    file >> wall_temp[num];
+                }
             }
         }
     }
@@ -96,7 +117,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
-    _field = Fields(nu, alpha, beta, dt, tau, _grid.domain().size_x, _grid.domain().size_y, UI, VI, PI);
+    _field = Fields(nu, alpha, beta, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
 
     if (dt == 0.) {
         std::cout << "Using variable time stepping.\n";

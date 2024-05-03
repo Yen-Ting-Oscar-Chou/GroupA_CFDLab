@@ -27,7 +27,8 @@ class Fields {
      */
     Fields(
         double _nu, double _alpha, double _beta,
-        double _dt, double _tau, int imax, int jmax, double UI, double VI, double PI
+        double _dt, double _tau, int imax, int jmax, bool _energy_eq,
+        double UI, double VI, double PI, double TI
         );
 
     /**
@@ -96,6 +97,8 @@ class Fields {
     Matrix<double> _V;
     /// pressure matrix
     Matrix<double> _P;
+    /// temperature matrix
+    Matrix<double> _T;
     /// x-momentum flux matrix
     Matrix<double> _F;
     /// y-momentum flux matrix
@@ -117,4 +120,6 @@ class Fields {
     double _dt;
     /// adaptive timestep coefficient
     double _tau;
+    /// whether to use the energy equation
+    bool _energy_eq;
 };
