@@ -48,6 +48,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     int num_walls{};                    /* number of walls */
     std::map<int, double> wall_temp{};  /* wall temperatures */
 
+    std::cout << "Reading in file " << file_name << "...\n";
+
     if (file.is_open()) {
 
         std::string var;
@@ -101,7 +103,10 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
+        std::cout << "No geometry file specified. Using lid-driven cavity.\n";
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
+    } else {
+        std::cout << "Reading geometry file " << _geom_name << "...\n";
     }
 
     // Set file names for geometry file and output directory
@@ -131,6 +136,14 @@ Case::Case(std::string file_name, int argn, char **args) {
     _tolerance = eps;
 
     // Construct boundaries
+    if (not _grid.inflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<InflowBoundary>(_grid.inflow_cells(), UIN, VIN));
+    }
+    if (not _grid.outflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<OutflowBoundary>(_grid.outflow_cells(), UIN, VIN));
+    }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
             std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), LidDrivenCavity::wall_velocity));
@@ -278,7 +291,7 @@ void Case::simulate() {
         timestep++;
     }
 
-    std::cout << "\n\nSummary:\n";
+    std::cout << "Done.\n\nSummary:\n";
     std::cout << "Number of iterations: " << timestep << "\n";
     std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
               << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";

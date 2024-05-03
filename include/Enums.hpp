@@ -19,6 +19,8 @@ enum class border_position {
 
 enum class cell_type {
     FLUID,
+    INFLOW,
+    OUTFLOW,
     FIXED_WALL,
     MOVING_WALL,
     DEFAULT,

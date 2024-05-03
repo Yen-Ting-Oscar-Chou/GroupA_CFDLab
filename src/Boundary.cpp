@@ -1,6 +1,29 @@
 #include "Boundary.hpp"
 
-Boundary::Boundary(std::vector<Cell *> cells) : _cells(cells) {}
+#include <utility>
+
+void applyNeumannPressure(std::vector<Cell *> &cells, Fields &field) {
+    for (auto cell : cells) {
+        // left boundary
+        if (cell->is_border(border_position::RIGHT)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
+        }
+        // right boundary
+        if (cell->is_border(border_position::LEFT)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
+        }
+        // bottom boundary
+        if (cell->is_border(border_position::TOP)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
+        }
+        // top boundary
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
+        }
+    }
+}
+
+Boundary::Boundary(std::vector<Cell *> cells) : _cells(std::move(cells)) {}
 
 void Boundary::applyFlux(Fields &field) {
     auto imax = field.p_matrix().num_cols() - 2;
@@ -19,10 +42,10 @@ void Boundary::applyFlux(Fields &field) {
     }
 }
 
-FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells) : Boundary(cells) {}
+FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells) : Boundary(std::move(cells)) {}
 
 FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_temperature)
-    : Boundary(cells), _wall_temperature(wall_temperature) {}
+    : Boundary(std::move(cells)), _wall_temperature(std::move(wall_temperature)) {}
 
 void FixedWallBoundary::applyVelocity(Fields &field) {
     for (auto cell : _cells) {
@@ -50,24 +73,7 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
 }
 
 void FixedWallBoundary::applyPressure(Fields &field) {
-    for (auto cell : _cells) {
-        // left boundary
-        if (cell->is_border(border_position::RIGHT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
-        }
-        // right boundary
-        if (cell->is_border(border_position::LEFT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
-        }
-        // bottom boundary
-        if (cell->is_border(border_position::TOP)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
-        }
-        // top boundary
-        if (cell->is_border(border_position::BOTTOM)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
-        }
-    }
+    applyNeumannPressure(_cells, field);
 }
 
 MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, double wall_velocity) : Boundary(cells) {
@@ -76,7 +82,8 @@ MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, double wall_ve
 
 MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_velocity,
                                        std::map<int, double> wall_temperature)
-    : Boundary(cells), _wall_velocity(wall_velocity), _wall_temperature(wall_temperature) {}
+    : Boundary(std::move(cells)), _wall_velocity(std::move(wall_velocity)),
+      _wall_temperature(std::move(wall_temperature)) {}
 
 void MovingWallBoundary::applyVelocity(Fields &field) {
     for (auto cell : _cells) {
@@ -104,22 +111,27 @@ void MovingWallBoundary::applyVelocity(Fields &field) {
 }
 
 void MovingWallBoundary::applyPressure(Fields &field) {
-    for (auto cell : _cells) {
-        // left boundary
-        if (cell->is_border(border_position::RIGHT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
-        }
-        // right boundary
-        if (cell->is_border(border_position::LEFT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
-        }
-        // bottom boundary
-        if (cell->is_border(border_position::TOP)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
-        }
-        // top boundary
-        if (cell->is_border(border_position::BOTTOM)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
-        }
-    }
+    applyNeumannPressure(_cells, field);
+}
+
+InflowBoundary::InflowBoundary(std::vector<Cell *> cells, double uin, double vin)
+    : Boundary(std::move(cells)), _uin(uin), _vin(vin) {}
+
+void InflowBoundary::applyPressure(Fields &field) {
+    applyNeumannPressure(_cells, field);
+}
+
+void InflowBoundary::applyVelocity(Fields &field) {
+    // TODO: page 47 script
+}
+
+OutflowBoundary::OutflowBoundary(std::vector<Cell *> cells, double uout, double vout)
+    : Boundary(std::move(cells)), _uout(uout), _vout(vout) {}
+
+void OutflowBoundary::applyPressure(Fields &field) {
+    applyNeumannPressure(_cells, field);
+}
+
+void OutflowBoundary::applyVelocity(Fields &field) {
+    // TODO: page 47 script
 }
