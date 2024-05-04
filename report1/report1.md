@@ -17,7 +17,8 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 | 0.7   | 6.22 %                    |
 
 For lower values of $\omega$, the number of maximum iterations reached in SOR increase. \
-$\omega$ controls the ratio of the second-order central difference scheme and the donor-cell scheme, where lower values increase the contribution of the former one. As the central difference scheme is known to be unstable in strongly convective scenarios, and instabilities lead to slower convergence of the SOR, this is to be expected.
+$\omega$ also known as the relaxation factor determines the rate of copnvergence. For a positive definite and symmetric matrix, convergence is guaranteed for $\omega$ between 0 and 2. $\omega$ greater than 1 is called over-relaxation and it increases the weight of correction term in one SOR iteration and hence rate of convergence increases. This is evident from the table as only 0.76% of the iterations reach itermax.On the other hand, $\omega$ less than 1 is under relaxation which decreases the weight of correction term of SOR and hence the rate of convergence decreases. This is generallty set to get more stable solutions with slower convergences.
+
 
 | `itermax` | maximum iterations in SOR |
 |-----------|---------------------------|
