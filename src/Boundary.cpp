@@ -126,16 +126,62 @@ void InflowBoundary::applyPressure(Fields &field) {
 }
 
 void InflowBoundary::applyVelocity(Fields &field) {
-    // TODO: page 47 script
+    for (auto cell : _cells) {
+        // left boundary
+        if (cell->is_border(border_position::RIGHT)) {
+            field.u(cell->i(), cell->j()) = _uin;
+            field.v(cell->i(), cell->j()) = - field.v(cell->i() + 1, cell->j());
+        }
+        // right boundary
+        if (cell->is_border(border_position::LEFT)) {
+            field.u(cell->i() - 1, cell->j()) = _uin;
+            field.v(cell->i(), cell->j()) = - field.v(cell->i() - 1, cell->j());
+        }
+        // bottom boundary
+        if (cell->is_border(border_position::TOP)) {
+            field.u(cell->i(), cell->j()) = - field.u(cell->i(), cell->j() + 1);
+            field.v(cell->i(), cell->j()) = _vin;
+        }
+        // top boundary
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.u(cell->i(), cell->j()) = - field.u(cell->i(), cell->j() - 1);
+            field.v(cell->i(), cell->j() - 1) = _vin;
+        }
+    }
 }
 
 OutflowBoundary::OutflowBoundary(std::vector<Cell *> cells, double uout, double vout)
     : Boundary(std::move(cells)), _uout(uout), _vout(vout) {}
 
 void OutflowBoundary::applyPressure(Fields &field) {
-    applyNeumannPressure(_cells, field);
+    //Dirichlet BC; Pressure fixed to be 0
+	for (auto cell : cells) {
+        field.p(cell->i(), cell->j()) = 0.;
+    }
 }
 
 void OutflowBoundary::applyVelocity(Fields &field) {
-    // TODO: page 47 script
+	//Neumann BC
+    for (auto cell : _cells) {
+        // left boundary
+        if (cell->is_border(border_position::RIGHT)) {
+            field.u(cell->i(), cell->j()) = field.u(cell->i() + 1, cell->j());
+            field.v(cell->i(), cell->j()) = field.v(cell->i() + 1, cell->j());
+        }
+        // right boundary
+        if (cell->is_border(border_position::LEFT)) {
+            field.u(cell->i() - 1, cell->j()) = field.v(cell->i() - 1, cell->j());
+            field.v(cell->i(), cell->j()) = field.v(cell->i() - 1, cell->j());
+        }
+        // bottom boundary
+        if (cell->is_border(border_position::TOP)) {
+            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 1);
+            field.v(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 1);
+        }
+        // top boundary
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() - 1);
+            field.v(cell->i(), cell->j() - 1) = field.u(cell->i(), cell->j() - 1);
+        }
+    }
 }
