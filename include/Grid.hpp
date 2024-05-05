@@ -45,11 +45,25 @@ class Grid {
     double dy() const;
 
     /**
-     * @brief Access inflow cells
+     * @brief Access fluid cells
      *
      * @param[out] vector of fluid cells
      */
     const std::vector<Cell *> &fluid_cells() const;
+
+    /**
+     * @brief Access inflow cells
+     *
+     * @param[out] vector of fluid cells
+     */
+    const std::vector<Cell *> &inflow_cells() const;
+
+    /**
+     * @brief Access outflow cells
+     *
+     * @param[out] vector of fluid cells
+     */
+    const std::vector<Cell *> &outflow_cells() const;
 
     /**
      * @brief Access moving wall cells
@@ -82,6 +96,10 @@ class Grid {
     Matrix<Cell> _cells;
     /// Vector of pointers to all fluid cells
     std::vector<Cell *> _fluid_cells;
+    /// Vector of pointers to all inflow cells
+    std::vector<Cell *> _inflow_cells;
+    /// Vector of pointers to all outflow cells
+    std::vector<Cell *> _outflow_cells;
     /// Vector of pointers to all cells belonging to fixed walls
     std::vector<Cell *> _fixed_wall_cells;
     /// Vector of pointers to all cells belonging to moving walls

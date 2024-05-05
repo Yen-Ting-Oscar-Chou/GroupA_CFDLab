@@ -1,15 +1,17 @@
 
 #include <algorithm>
-#include <iostream>
+#include <cmath>
 
 #include "Communication.hpp"
 #include "Fields.hpp"
 
-Fields::Fields(double nu, double dt, double tau, int imax, int jmax, double UI, double VI, double PI)
-    : _nu(nu), _dt(dt), _tau(tau) {
+Fields::Fields(double nu, double alpha, double beta, double dt, double tau, int imax, int jmax, bool energy_eq,
+               double UI, double VI, double PI, double TI)
+    : _nu(nu), _alpha(alpha), _beta(beta), _dt(dt), _tau(tau), _energy_eq(energy_eq) {
     _U = Matrix<double>(imax + 2, jmax + 2, UI);
     _V = Matrix<double>(imax + 2, jmax + 2, VI);
     _P = Matrix<double>(imax + 2, jmax + 2, PI);
+    _T = Matrix<double>(imax + 2, jmax + 2, TI);
 
     _F = Matrix<double>(imax + 2, jmax + 2, 0.0);
     _G = Matrix<double>(imax + 2, jmax + 2, 0.0);
@@ -17,35 +19,38 @@ Fields::Fields(double nu, double dt, double tau, int imax, int jmax, double UI, 
 }
 
 void Fields::calculate_fluxes(Grid &grid) {
-    for (int i = 1; i <= grid.size_x(); i++) {
-        for (int j = 1; j <= grid.size_y(); j++) {
-            // F
-            auto convective_f = Discretization::convection_u(_U, _V, i, j);
-            auto diffusive_f = _nu * Discretization::laplacian(_U, i, j);
-            _F(i,j) = _U(i,j) + _dt * (diffusive_f + convective_f + _gx);
+    for (auto cell : grid.fluid_cells()) {
+        auto i = cell->i();
+        auto j = cell->j();
 
-            // G
-            auto convective_g = Discretization::convection_v(_U, _V, i, j);
-            auto diffusive_g = _nu * Discretization::laplacian(_V, i, j);
-            _G(i,j) = _V(i,j) + _dt * (diffusive_g + convective_g + _gy);
-        }
+        // F
+        auto convective_f = Discretization::convection_u(_U, _V, i, j);
+        auto diffusive_f = _nu * Discretization::laplacian(_U, i, j);
+        _F(i, j) = _U(i, j) + _dt * (diffusive_f + convective_f + _gx);
+
+        // G
+        auto convective_g = Discretization::convection_v(_U, _V, i, j);
+        auto diffusive_g = _nu * Discretization::laplacian(_V, i, j);
+        _G(i, j) = _V(i, j) + _dt * (diffusive_g + convective_g + _gy);
     }
 }
 
 void Fields::calculate_rs(Grid &grid) {
-    for (int i = 1; i <= grid.size_x(); i++) {
-        for (int j = 1; j <= grid.size_y(); j++) {
-            _RS(i,j) = ((_F(i,j) - _F(i-1,j)) / grid.dx() + (_G(i,j) - _G(i,j-1)) / grid.dy()) / _dt;
-        }
+    for (auto cell : grid.fluid_cells()) {
+        auto i = cell->i();
+        auto j = cell->j();
+
+        _RS(i, j) = ((_F(i, j) - _F(i - 1, j)) / grid.dx() + (_G(i, j) - _G(i, j - 1)) / grid.dy()) / _dt;
     }
 }
 
 void Fields::calculate_velocities(Grid &grid) {
-    for (int i = 1; i <= grid.size_x(); i++) {
-        for (int j = 1; j <= grid.size_y(); j++) {
-            _U(i,j) = _F(i,j) - _dt / grid.dx() * (_P(i+1,j) - _P(i,j));
-            _V(i,j) = _G(i,j) - _dt / grid.dy() * (_P(i,j+1) - _P(i,j));
-        }
+    for (auto cell : grid.fluid_cells()) {
+        auto i = cell->i();
+        auto j = cell->j();
+
+        _U(i, j) = _F(i, j) - _dt / grid.dx() * (_P(i + 1, j) - _P(i, j));
+        _V(i, j) = _G(i, j) - _dt / grid.dy() * (_P(i, j + 1) - _P(i, j));
     }
 }
 
@@ -53,14 +58,15 @@ double Fields::calculate_dt(Grid &grid) {
     double umax = 0.;
     double vmax = 0.;
 
-    for (int i = 1; i <= grid.size_x(); i++) {
-        for (int j = 1; j <= grid.size_y(); j++) {
-            if (abs(u(i, j)) > umax) {
-                umax = abs(u(i, j));
-            }
-            if (abs(v(i, j)) > vmax) {
-                vmax = abs(v(i, j));
-            }
+    for (auto cell : grid.fluid_cells()) {
+        auto i = cell->i();
+        auto j = cell->j();
+
+        if (std::abs(u(i, j)) > umax) {
+            umax = std::abs(u(i, j));
+        }
+        if (std::abs(v(i, j)) > vmax) {
+            vmax = std::abs(v(i, j));
         }
     }
 

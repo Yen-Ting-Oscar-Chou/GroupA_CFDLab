@@ -23,22 +23,32 @@ Case::Case(std::string file_name, int argn, char **args) {
     // Read input parameters
     const int MAX_LINE_LENGTH = 1024;
     std::ifstream file(file_name);
-    double nu{};      /* viscosity   */
-    double UI{};      /* velocity x-direction */
-    double VI{};      /* velocity y-direction */
-    double PI{};      /* pressure */
-    double GX{};      /* gravitation x-direction */
-    double GY{};      /* gravitation y-direction */
-    double xlength{}; /* length of the domain x-dir.*/
-    double ylength{}; /* length of the domain y-dir.*/
-    double dt{};      /* time step */
-    int imax{};       /* number of cells x-direction*/
-    int jmax{};       /* number of cells y-direction*/
-    double gamma{};   /* uppwind differencing factor*/
-    double omg{};     /* relaxation factor */
-    double tau{};     /* safety factor for time step*/
-    int itermax{};    /* max. number of iterations for pressure per time step */
-    double eps{};     /* accuracy bound for pressure*/
+    double nu{};                        /* viscosity */
+    double UI{};                        /* velocity x-direction */
+    double VI{};                        /* velocity y-direction */
+    double UIN{};                       /* inlet velocity x-direction */
+    double VIN{};                       /* inlet velocity y-direction */
+    double PI{};                        /* pressure */
+    double TI{};                        /* temperature */
+    double GX{};                        /* gravitation x-direction */
+    double GY{};                        /* gravitation y-direction */
+    double xlength{};                   /* length of the domain x-dir. */
+    double ylength{};                   /* length of the domain y-dir. */
+    double dt{};                        /* time step */
+    int imax{};                         /* number of cells x-direction */
+    int jmax{};                         /* number of cells y-direction */
+    double gamma{};                     /* uppwind differencing factor */
+    double omg{};                       /* relaxation factor */
+    double tau{};                       /* safety factor for time step */
+    int itermax{};                      /* max. number of iterations for pressure per time step */
+    double eps{};                       /* accuracy bound for pressure */
+    bool energy_eq{};                   /* whether to use the energy equation */
+    double alpha{};                     /* thermal diffusivity */
+    double beta{};                      /* thermal extension coefficient */
+    int num_walls{};                    /* number of walls */
+    std::map<int, double> wall_temp{};  /* wall temperatures */
+
+    std::cout << "Reading in file " << file_name << "...\n";
 
     if (file.is_open()) {
 
@@ -57,23 +67,46 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "eps") file >> eps;
                 if (var == "tau") file >> tau;
                 if (var == "gamma") file >> gamma;
+                if (var == "alpha") file >> alpha;
+                if (var == "beta") file >> beta;
                 if (var == "dt_value") file >> _output_freq;
                 if (var == "UI") file >> UI;
                 if (var == "VI") file >> VI;
+                if (var == "UIN") file >> UIN;
+                if (var == "VIN") file >> VIN;
                 if (var == "GX") file >> GX;
                 if (var == "GY") file >> GY;
                 if (var == "PI") file >> PI;
+                if (var == "TI") file >> TI;
                 if (var == "itermax") file >> itermax;
                 if (var == "imax") file >> imax;
                 if (var == "jmax") file >> jmax;
+                if (var == "geo_file") file >> _geom_name;
+                if (var == "num_walls") file >> num_walls;
+                if (var == "energy_eq") {
+                    std::string temp{};
+                    file >> temp;
+                    if (temp == "on" || temp == "true") {
+                        energy_eq = true;
+                    } else {
+                        energy_eq = false;
+                    }
+                }
+                if (var.rfind("wall_temp_", 0) == 0) {
+                    int num = stoi(var.substr(10));
+                    file >> wall_temp[num];
+                }
             }
         }
     }
     file.close();
 
     std::map<int, double> wall_vel;
-    if (_geom_name.compare("NONE") == 0) {
+    if (_geom_name == "NONE") {
+        std::cout << "No geometry file specified. Using lid-driven cavity.\n";
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
+    } else {
+        std::cout << "Reading geometry file " << _geom_name << "...\n";
     }
 
     // Set file names for geometry file and output directory
@@ -89,7 +122,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
-    _field = Fields(nu, dt, tau, _grid.domain().size_x, _grid.domain().size_y, UI, VI, PI);
+    _field = Fields(nu, alpha, beta, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
 
     if (dt == 0.) {
         std::cout << "Using variable time stepping.\n";
@@ -103,6 +136,14 @@ Case::Case(std::string file_name, int argn, char **args) {
     _tolerance = eps;
 
     // Construct boundaries
+    if (not _grid.inflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<InflowBoundary>(_grid.inflow_cells(), UIN, VIN));
+    }
+    if (not _grid.outflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
+    }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
             std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), LidDrivenCavity::wall_velocity));
@@ -154,7 +195,7 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        std::cerr << "Output directory could not be created." << std::endl;
+        std::cerr << "Output directory " << folder << " could not be created." << std::endl;
         std::cerr << "Make sure that you have write permissions to the "
                      "corresponding location"
                   << std::endl;
@@ -189,8 +230,6 @@ void Case::simulate() {
     int timestep = 0;
     double output_counter = _output_freq;
     int num_max_iter = 0;
-
-    output_vtk(0, 0);
 
     std::cout << "Progress: \n";
 
@@ -235,8 +274,8 @@ void Case::simulate() {
 
         _field.calculate_velocities(_grid);
 
-        if (t > output_counter) {
-            output_vtk(timestep, 0);
+        if (t >= output_counter) {
+            output_vtk(timestep);
             std::cout << 100 * t / _t_end << "% done";
             if (variable) {
                 std::cout << " (dt = " << dt << ")";
@@ -250,7 +289,7 @@ void Case::simulate() {
         timestep++;
     }
 
-    std::cout << "\n\nSummary:\n";
+    std::cout << "Done.\n\nSummary:\n";
     std::cout << "Number of iterations: " << timestep << "\n";
     std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
               << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";

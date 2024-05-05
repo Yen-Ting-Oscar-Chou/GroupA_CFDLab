@@ -52,6 +52,12 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
             if (geometry_data.at(i_geom).at(j_geom) == 0) {
                 _cells(i, j) = Cell(i, j, cell_type::FLUID);
                 _fluid_cells.push_back(&_cells(i, j));
+            } else if (geometry_data.at(i_geom).at(j_geom) == 1) {
+                _cells(i, j) = Cell(i, j, cell_type::INFLOW, geometry_data.at(i_geom).at(j_geom));
+                _inflow_cells.push_back(&_cells(i, j));
+            } else if (geometry_data.at(i_geom).at(j_geom) == 2) {
+                _cells(i, j) = Cell(i, j, cell_type::OUTFLOW, geometry_data.at(i_geom).at(j_geom));
+                _outflow_cells.push_back(&_cells(i, j));
             } else if (geometry_data.at(i_geom).at(j_geom) == LidDrivenCavity::moving_wall_id) {
                 _cells(i, j) = Cell(i, j, cell_type::MOVING_WALL, geometry_data.at(i_geom).at(j_geom));
                 _moving_wall_cells.push_back(&_cells(i, j));
@@ -213,11 +219,11 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
 
     std::ifstream infile(filedoc);
     std::stringstream ss;
-    std::string inputLine = "";
+    std::string inputLine;
 
     // First line : version
     getline(infile, inputLine);
-    if (inputLine.compare("P2") != 0) {
+    if (inputLine != "P2") {
         std::cerr << "First line of the PGM file should be P2" << std::endl;
     }
 
@@ -234,7 +240,7 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // Following lines : data (origin of x-y coordinate system in bottom-left corner)
     for (int y = num_cells_in_y - 1; y > -1; --y) {
         for (int x = 0; x < num_cells_in_x; ++x) {
-            ss >> geometry_data[x][y];
+            ss >> geometry_data.at(x).at(y);
         }
     }
 
@@ -254,6 +260,11 @@ const Domain &Grid::domain() const { return _domain; }
 
 const std::vector<Cell *> &Grid::fluid_cells() const { return _fluid_cells; }
 
+const std::vector<Cell *> &Grid::inflow_cells() const { return _inflow_cells; }
+
+const std::vector<Cell *> &Grid::outflow_cells() const { return _outflow_cells; }
+
 const std::vector<Cell *> &Grid::fixed_wall_cells() const { return _fixed_wall_cells; }
 
 const std::vector<Cell *> &Grid::moving_wall_cells() const { return _moving_wall_cells; }
+
