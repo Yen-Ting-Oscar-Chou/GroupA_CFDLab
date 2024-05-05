@@ -6,24 +6,24 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 
 
 ## Problem 4
-This problem requires visulization of results as per different conditions. The corresponding images are shown next:
+This problem requires visualization of results using the standard conditions. The corresponding images are shown next:
 
-$pressure$:
+Pressure:
 ![Pressure.png](Pressure.png)
 
-$Velocity Magnitude$:
+Velocity magnitude:
 ![Velocity_Magnitude.png](Velocity_Magnitude.png)
 
-$X component of  Velocity (u)$:
+X component of velocity ($u$):
 ![Velocity_x_compoent__u_.png](Velocity_x_compoent__u_.png)
 
-$Y component of  Velocity (v)$:
+Y component of velocity ($v$):
 ![Velocity_y_component__v_.png](Velocity_y_component__v_.png)
 
-$Glyph  Velocity$:
+Glyph velocity:
 ![Glyph_velocity.png](Glyph_velocity.png)
 
-$Stream Tracer$:
+Stream tracer:
 ![StreamTracer.png](StreamTracer.png)
 
 ## Problem 5
@@ -35,7 +35,7 @@ $Stream Tracer$:
 | 0.7   | 6.22 %                    |
 
 For lower values of $\omega$, the number of maximum iterations reached in SOR increase. \
-$\omega$ also known as the relaxation factor determines the rate of copnvergence. For a positive definite and symmetric matrix, convergence is guaranteed for $\omega$ between 0 and 2. $\omega$ greater than 1 is called over-relaxation and it increases the weight of correction term in one SOR iteration and hence rate of convergence increases. This is evident from the table as only 0.76% of the iterations reach itermax.On the other hand, $\omega$ less than 1 is under relaxation which decreases the weight of correction term of SOR and hence the rate of convergence decreases. This is generallty set to get more stable solutions with slower convergences.
+$\omega$, also known as the relaxation factor, determines the rate of copnvergence. For a positive definite and symmetric matrix, convergence is guaranteed for $\omega$ between 0 and 2. $\omega$ greater than 1 is called over-relaxation and it increases the weight of correction term in one SOR iteration and hence also increases the rate of convergence. This is evident from the table, as only 0.76% of the iterations reach `itermax`. On the other hand, $\omega$ less than 1 is under-relaxation, which decreases the weight of correction term of SOR and hence also decreases the rate of convergence. This is generally set to get more stable solutions with slower convergences.
 
 
 | `itermax` | maximum iterations in SOR |
