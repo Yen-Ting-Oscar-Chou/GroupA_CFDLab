@@ -374,6 +374,15 @@ void Case::output_vtk(int timestep, int my_rank) {
     structuredGrid->GetCellData()->AddArray(Velocity);
     structuredGrid->GetPointData()->AddArray(VelocityPoints);
 
+    // Blank wall cells
+    for (int j = 0; j < _grid.domain().size_y + 1; j++) {
+        for (int i = 0; i < _grid.domain().size_x + 1; i++) {
+            if (_grid.cell(i, j).type() != cell_type::FLUID) {
+                structuredGrid->BlankCell(j * (_grid.domain().size_x + 1) + i);
+            }
+        }
+    }
+
     // Write Grid
     vtkSmartPointer<vtkStructuredGridWriter> writer = vtkSmartPointer<vtkStructuredGridWriter>::New();
 
