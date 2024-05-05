@@ -205,7 +205,7 @@ void OutflowBoundary::applyPressure(Fields &field) {
 }
 
 void OutflowBoundary::applyVelocity(Fields &field) {
-	//Neumann BC
+	//Neumann BC; change in velocity = 0.
     for (auto cell : _cells) {
         // left boundary
         if (cell->is_border(border_position::RIGHT)) {
@@ -214,18 +214,18 @@ void OutflowBoundary::applyVelocity(Fields &field) {
         }
         // right boundary
         if (cell->is_border(border_position::LEFT)) {
-            field.u(cell->i() - 1, cell->j()) = field.v(cell->i() - 1, cell->j());
+            field.u(cell->i(), cell->j()) = field.u(cell->i() - 1, cell->j());
             field.v(cell->i(), cell->j()) = field.v(cell->i() - 1, cell->j());
         }
         // bottom boundary
         if (cell->is_border(border_position::TOP)) {
             field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 1);
-            field.v(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 1);
+            field.v(cell->i(), cell->j()) = field.v(cell->i(), cell->j() + 1);
         }
         // top boundary
         if (cell->is_border(border_position::BOTTOM)) {
             field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() - 1);
-            field.v(cell->i(), cell->j() - 1) = field.u(cell->i(), cell->j() - 1);
+            field.v(cell->i(), cell->j()) = field.v(cell->i(), cell->j() - 1);
         }
     }
 }
