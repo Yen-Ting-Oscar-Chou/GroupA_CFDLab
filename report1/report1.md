@@ -6,19 +6,24 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 
 
 ## Problem 4
-Visualization of the results as required are shown next:
+Visualization of the results as required are  shown next:
 
 $pressure$:
 ![Pressure.png](Pressure.png)
-$Velocity_Magnitude$:
+
+$Velocity Magnitude$:
 ![Velocity_Magnitude.png](Velocity_Magnitude.png)
-$Velocity_x_compoent__u_$:
+
+$X component of Velocity (u)$:
 ![Velocity_x_compoent__u_.png](Velocity_x_compoent__u_.png)
-$Velocity_y_compoent__v_$:
-![Velocity_y_compoent__v_.png](Velocity_x_compoent__u_.png)
-$Glyph_Velocity$:
+
+$Y component of Velocity (v)$:
+![Velocity_y_compoent__v_.png](Velocity_v_compoent__y_.png)
+
+$Glyph Velocity$:
 ![Glyph_Velocity.png](Glyph_Velocity.png)
-$StreamTracer$:
+
+$Stream Tracer$:
 ![StreamTracer.png](StreamTracer.png)
 
 ## Problem 5
