@@ -11,7 +11,6 @@ This problem requires visualization of results using the standard conditions. Th
 Pressure:
 ![Pressure.png](Pressure.png)
 
-
 Velocity magnitude:
 ![Velocity_Magnitude.png](Velocity_Magnitude.png)
 
@@ -26,6 +25,10 @@ Glyph velocity:
 
 Stream tracer:
 ![StreamTracer.png](StreamTracer.png)
+
+- The pressure is low at the top left and high at the top right. Thus, as opposed to the poisson equation, the fluid does not flow from the high to the low pressure area, but in the opposite direction. This is because the wall drags it to the right, which creates the pressure.
+- The velocity is zero at the bounds and the velocity directions show a clockwise rotation, which seems physically sensible.
+- $u$ has values between 0 and 1, which follows from the velocity of the moving lid being 1. $v$ is significantly lower as it is not directly dragged. After recovering units, the pressure ranges from $-0.92 \mathrm{Pa}$ to $1.6 \mathrm{Pa}$. The order of magnitude seems sensible.
 
 ## Problem 5
 
