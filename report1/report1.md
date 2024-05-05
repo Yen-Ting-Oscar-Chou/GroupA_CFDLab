@@ -18,10 +18,10 @@ $X component of  Velocity (u)$:
 ![Velocity_x_compoent__u_.png](Velocity_x_compoent__u_.png)
 
 $Y component of  Velocity (v)$:
-![Velocity_y_component__v_.png](Velocity_v_component__y_.png)
+![Velocity_y_component__v_.png](Velocity_y_component__v_.png)
 
 $Glyph  Velocity$:
-![Glyph_Velocity.png](Glyph_Velocity.png)
+![Glyph_velocity.png](Glyph_velocity.png)
 
 $Stream Tracer$:
 ![StreamTracer.png](StreamTracer.png)
