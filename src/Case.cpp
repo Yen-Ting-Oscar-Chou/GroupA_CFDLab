@@ -48,6 +48,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     int num_walls{};                    /* number of walls */
     std::map<int, double> wall_temp{};  /* wall temperatures */
 
+    std::cout << "Reading in file " << file_name << "...\n";
+
     if (file.is_open()) {
 
         std::string var;
@@ -101,7 +103,10 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
+        std::cout << "No geometry file specified. Using lid-driven cavity.\n";
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
+    } else {
+        std::cout << "Reading geometry file " << _geom_name << "...\n";
     }
 
     // Set file names for geometry file and output directory
@@ -131,6 +136,14 @@ Case::Case(std::string file_name, int argn, char **args) {
     _tolerance = eps;
 
     // Construct boundaries
+    if (not _grid.inflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<InflowBoundary>(_grid.inflow_cells(), UIN, VIN));
+    }
+    if (not _grid.outflow_cells().empty()) {
+        _boundaries.push_back(
+            std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
+    }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
             std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), LidDrivenCavity::wall_velocity));
@@ -182,7 +195,7 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        std::cerr << "Output directory could not be created." << std::endl;
+        std::cerr << "Output directory " << folder << " could not be created." << std::endl;
         std::cerr << "Make sure that you have write permissions to the "
                      "corresponding location"
                   << std::endl;
@@ -217,8 +230,6 @@ void Case::simulate() {
     int timestep = 0;
     double output_counter = _output_freq;
     int num_max_iter = 0;
-
-    output_vtk(0, 0);
 
     std::cout << "Progress: \n";
 
@@ -263,8 +274,8 @@ void Case::simulate() {
 
         _field.calculate_velocities(_grid);
 
-        if (t > output_counter) {
-            output_vtk(timestep, 0);
+        if (t >= output_counter) {
+            output_vtk(timestep);
             std::cout << 100 * t / _t_end << "% done";
             if (variable) {
                 std::cout << " (dt = " << dt << ")";
@@ -278,7 +289,7 @@ void Case::simulate() {
         timestep++;
     }
 
-    std::cout << "\n\nSummary:\n";
+    std::cout << "Done.\n\nSummary:\n";
     std::cout << "Number of iterations: " << timestep << "\n";
     std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
               << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";

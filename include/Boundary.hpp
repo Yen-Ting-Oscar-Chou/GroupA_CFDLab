@@ -48,9 +48,9 @@ class FixedWallBoundary : public Boundary {
   public:
     FixedWallBoundary(std::vector<Cell *> cells);
     FixedWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_temperature);
-    virtual ~FixedWallBoundary() = default;
-    virtual void applyVelocity(Fields &field);
-    virtual void applyPressure(Fields &field);
+    ~FixedWallBoundary() override = default;
+    void applyVelocity(Fields &field) override;
+    void applyPressure(Fields &field) override;
 
   private:
     std::map<int, double> _wall_temperature;
@@ -66,11 +66,41 @@ class MovingWallBoundary : public Boundary {
     MovingWallBoundary(std::vector<Cell *> cells, double wall_velocity);
     MovingWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_velocity,
                        std::map<int, double> wall_temperature);
-    virtual ~MovingWallBoundary() = default;
-    virtual void applyVelocity(Fields &field);
-    virtual void applyPressure(Fields &field);
+    ~MovingWallBoundary() override = default;
+    void applyVelocity(Fields &field) override;
+    void applyPressure(Fields &field) override;
 
   private:
     std::map<int, double> _wall_velocity;
     std::map<int, double> _wall_temperature;
+};
+
+/**
+ * @brief Inflow boundary condition for the outer boundaries of the domain.
+ * Dirichlet for velocities for the given velocity orthogonal to the fluid,
+ * Neumann for pressure
+ */
+class InflowBoundary : public Boundary {
+  public:
+    InflowBoundary(std::vector<Cell *> cells, double uin, double vin);
+    ~InflowBoundary() override = default;
+    void applyVelocity(Fields &field) override;
+    void applyPressure(Fields &field) override;
+
+  private:
+    double _uin;
+    double _vin;
+};
+
+/**
+ * @brief Outflow boundary condition for the outer boundaries of the domain.
+ * Neumann for velocities for the given velocity orthogonal to the fluid,
+ * Dirichlet for pressure
+ */
+class OutflowBoundary : public Boundary {
+  public:
+    OutflowBoundary(std::vector<Cell *> cells);
+    ~OutflowBoundary() override = default;
+    void applyVelocity(Fields &field) override;
+    void applyPressure(Fields &field) override;
 };
