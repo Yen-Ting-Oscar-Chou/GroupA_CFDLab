@@ -58,16 +58,14 @@ double Fields::calculate_dt(Grid &grid) {
     double umax = 0.;
     double vmax = 0.;
 
-    for (int i = 1; i <= grid.size_x(); i++) {
-        for (int j = 1; j <= grid.size_y(); j++) {
-            if (std::abs(u(i, j)) > umax) {
-                umax = std::abs(u(i, j));
+        for (auto cell: grid.fluid_cells()) {
+            if (std::abs(u(cell->i(), cell->j())) > umax) {
+                umax = std::abs(u(cell->i(), cell->j()));
             }
-            if (std::abs(v(i, j)) > vmax) {
-                vmax = std::abs(v(i, j));
+            if (std::abs(v(cell->i(), cell->j())) > vmax) {
+                vmax = std::abs(v(cell->i(), cell->j()));
             }
         }
-    }
 
     auto dt1 = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
     auto dt2 = grid.dx() / umax;
