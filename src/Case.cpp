@@ -142,7 +142,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
     if (not _grid.outflow_cells().empty()) {
         _boundaries.push_back(
-            std::make_unique<OutflowBoundary>(_grid.outflow_cells(), UIN, VIN));
+            std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
     }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
@@ -195,7 +195,7 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        std::cerr << "Output directory could not be created." << std::endl;
+        std::cerr << "Output directory " << folder << " could not be created." << std::endl;
         std::cerr << "Make sure that you have write permissions to the "
                      "corresponding location"
                   << std::endl;
@@ -230,8 +230,6 @@ void Case::simulate() {
     int timestep = 0;
     double output_counter = _output_freq;
     int num_max_iter = 0;
-
-    output_vtk(0, 0);
 
     std::cout << "Progress: \n";
 
@@ -276,7 +274,7 @@ void Case::simulate() {
 
         _field.calculate_velocities(_grid);
 
-        if (t > output_counter) {
+        if (t >= output_counter) {
             output_vtk(timestep, 0);
             std::cout << 100 * t / _t_end << "% done";
             if (variable) {

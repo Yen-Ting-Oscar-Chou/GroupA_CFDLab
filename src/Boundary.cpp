@@ -1,64 +1,55 @@
 #include "Boundary.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 void applyNeumannPressure(std::vector<Cell *> &cells, Fields &field) {
     for (auto cell : cells) {
-        // left boundary
-        if (cell->is_border(border_position::RIGHT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() + 1, cell->j());
+        const auto &borders = cell->borders();
+        if (borders.empty()) {
+            continue;
+        } else if (borders.size() > 2) {
+            throw std::logic_error("A cell must not have more than 2 fluid cell neighbors");
         }
-        // right boundary
-        if (cell->is_border(border_position::LEFT)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i() - 1, cell->j());
+        // TODO: Check fluid cells on two sides
+
+        double p = 0.;
+        for (const auto &border : borders) {
+            if (border == border_position::RIGHT) {
+                p += field.p(cell->i() + 1, cell->j());
+            } else if (border == border_position::LEFT) {
+                p += field.p(cell->i() - 1, cell->j());
+            } else if (border == border_position::TOP) {
+                p += field.p(cell->i(), cell->j() + 1);
+            } else if (border == border_position::BOTTOM) {
+                p += field.p(cell->i(), cell->j() - 1);
+            }
         }
-        // bottom boundary
-        if (cell->is_border(border_position::TOP)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() + 1);
-        }
-        // top boundary
-        if (cell->is_border(border_position::BOTTOM)) {
-            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j() - 1);
-        }
-        // corner boundary: fluid at top and left
-        if (cell->is_border(border_position::TOP) && cell->is_border(border_position::LEFT)) {
-            field.p(cell->i(), cell->j()) =
-                0.5 * (field.p(cell->i() - 1, cell->j()) + field.p(cell->i(), cell->j() + 1));
-        }
-        // corner boundary: fluid at top and right
-        if (cell->is_border(border_position::TOP) && cell->is_border(border_position::RIGHT)) {
-            field.p(cell->i(), cell->j()) =
-                0.5 * (field.p(cell->i() + 1, cell->j()) + field.p(cell->i(), cell->j() + 1));
-        }
-        // corner boundary: fluid at bottom and left
-        if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::LEFT)) {
-            field.p(cell->i(), cell->j()) =
-                0.5 * (field.p(cell->i() - 1, cell->j()) + field.p(cell->i(), cell->j() - 1));
-        }
-        // corner boundary: fluid at bottom and right
-        if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::RIGHT)) {
-            field.p(cell->i(), cell->j()) =
-                0.5 * (field.p(cell->i() + 1, cell->j()) + field.p(cell->i(), cell->j() - 1));
-        }
+
+        field.p(cell->i(), cell->j()) = p / borders.size();
     }
 }
 
 Boundary::Boundary(std::vector<Cell *> cells) : _cells(std::move(cells)) {}
 
 void Boundary::applyFlux(Fields &field) {
-    auto imax = field.p_matrix().num_cols() - 2;
-    auto jmax = field.p_matrix().num_rows() - 2;
-
-    // Boundary of F
-    for (int j = 1; j <= jmax; j++) {
-        field.f(0, j) = field.u(0, j);
-        field.f(imax, j) = field.u(imax, j);
-    }
-
-    // Boundary of G
-    for (int i = 1; i <= imax; i++) {
-        field.g(i, 0) = field.v(i, 0);
-        field.g(i, jmax) = field.v(i, jmax);
+    for (auto cell : _cells) {
+        // fluid at the right
+        if (cell->is_border(border_position::RIGHT)) {
+            field.f(cell->i(), cell->j()) = field.u(cell->i(), cell->j());
+        }
+        // fluid at the left
+        if (cell->is_border(border_position::LEFT)) {
+            field.f(cell->i() - 1, cell->j()) = field.u(cell->i() - 1, cell->j());
+        }
+        // fluid at the top
+        if (cell->is_border(border_position::TOP)) {
+            field.g(cell->i(), cell->j()) = field.v(cell->i(), cell->j());
+        }
+        // fluid at the bottom
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.g(cell->i(), cell->j() - 1) = field.v(cell->i(), cell->j() - 1);
+        }
     }
 }
 
@@ -69,26 +60,6 @@ FixedWallBoundary::FixedWallBoundary(std::vector<Cell *> cells, std::map<int, do
 
 void FixedWallBoundary::applyVelocity(Fields &field) {
     for (auto cell : _cells) {
-        // left boundary
-        if (cell->is_border(border_position::RIGHT)) {
-            field.u(cell->i(), cell->j()) = 0.;
-            field.v(cell->i(), cell->j()) = -field.v(cell->i() + 1, cell->j());
-        }
-        // right boundary
-        if (cell->is_border(border_position::LEFT)) {
-            field.u(cell->i() - 1, cell->j()) = 0.;
-            field.v(cell->i(), cell->j()) = -field.v(cell->i() - 1, cell->j());
-        }
-        // bottom boundary
-        if (cell->is_border(border_position::TOP)) {
-            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() + 1);
-            field.v(cell->i(), cell->j()) = 0.;
-        }
-        // top boundary
-        if (cell->is_border(border_position::BOTTOM)) {
-            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
-            field.v(cell->i(), cell->j() - 1) = 0.;
-        }
         // corner boundary: fluid at top and left
         if (cell->is_border(border_position::TOP) && cell->is_border(border_position::LEFT)) {
             field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() + 1);
@@ -97,24 +68,44 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
             field.v(cell->i(), cell->j() - 1) = -field.v(cell->i() - 1, cell->j() - 1);
         }
         // corner boundary: fluid at top and right
-        if (cell->is_border(border_position::TOP) && cell->is_border(border_position::RIGHT)) {
+        else if (cell->is_border(border_position::TOP) && cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = 0.;
             field.u(cell->i() - 1, cell->j()) = -field.u(cell->i() - 1, cell->j() + 1);
             field.v(cell->i(), cell->j()) = 0.;
             field.v(cell->i(), cell->j() - 1) = -field.v(cell->i() + 1, cell->j() - 1);
         }
         // corner boundary: fluid at bottom and left
-        if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::LEFT)) {
+        else if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::LEFT)) {
             field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
             field.u(cell->i() - 1, cell->j()) = 0.;
             field.v(cell->i(), cell->j()) = -field.v(cell->i() - 1, cell->j());
             field.v(cell->i(), cell->j() - 1) = 0.;
         }
         // corner boundary: fluid at bottom and right
-        if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::RIGHT)) {
+        else if (cell->is_border(border_position::BOTTOM) && cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = 0.;
             field.u(cell->i() - 1, cell->j()) = -field.u(cell->i() - 1, cell->j() - 1);
             field.v(cell->i(), cell->j()) = -field.v(cell->i() + 1, cell->j());
+            field.v(cell->i(), cell->j() - 1) = 0.;
+        }
+        // fluid at the right
+        else if (cell->is_border(border_position::RIGHT)) {
+            field.u(cell->i(), cell->j()) = 0.;
+            field.v(cell->i(), cell->j()) = -field.v(cell->i() + 1, cell->j());
+        }
+        // fluid at the left
+        else if (cell->is_border(border_position::LEFT)) {
+            field.u(cell->i() - 1, cell->j()) = 0.;
+            field.v(cell->i(), cell->j()) = -field.v(cell->i() - 1, cell->j());
+        }
+        // fluid at the top
+        else if (cell->is_border(border_position::TOP)) {
+            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() + 1);
+            field.v(cell->i(), cell->j()) = 0.;
+        }
+        // fluid at the bottom
+        else if (cell->is_border(border_position::BOTTOM)) {
+            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
             field.v(cell->i(), cell->j() - 1) = 0.;
         }
     }
@@ -122,7 +113,7 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
 
 void FixedWallBoundary::applyPressure(Fields &field) { applyNeumannPressure(_cells, field); }
 
-MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, double wall_velocity) : Boundary(cells) {
+MovingWallBoundary::MovingWallBoundary(std::vector<Cell *> cells, double wall_velocity) : Boundary(std::move(cells)) {
     _wall_velocity.insert(std::pair(LidDrivenCavity::moving_wall_id, wall_velocity));
 }
 
@@ -168,33 +159,47 @@ void InflowBoundary::applyVelocity(Fields &field) {
         // left boundary
         if (cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = _uin;
-            field.v(cell->i(), cell->j()) = -field.v(cell->i() + 1, cell->j());
+            field.v(cell->i(), cell->j()) = 2. * _vin - field.v(cell->i() + 1, cell->j());
         }
         // right boundary
         if (cell->is_border(border_position::LEFT)) {
             field.u(cell->i() - 1, cell->j()) = _uin;
-            field.v(cell->i(), cell->j()) = -field.v(cell->i() - 1, cell->j());
+            field.v(cell->i(), cell->j()) = 2. * _vin - field.v(cell->i() - 1, cell->j());
         }
         // bottom boundary
         if (cell->is_border(border_position::TOP)) {
-            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() + 1);
+            field.u(cell->i(), cell->j()) = 2. * _uin - field.u(cell->i(), cell->j() + 1);
             field.v(cell->i(), cell->j()) = _vin;
         }
         // top boundary
         if (cell->is_border(border_position::BOTTOM)) {
-            field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
+            field.u(cell->i(), cell->j()) = 2. * _uin - field.u(cell->i(), cell->j() - 1);
             field.v(cell->i(), cell->j() - 1) = _vin;
         }
     }
 }
 
-OutflowBoundary::OutflowBoundary(std::vector<Cell *> cells, double uout, double vout)
-    : Boundary(std::move(cells)), _uout(uout), _vout(vout) {}
+OutflowBoundary::OutflowBoundary(std::vector<Cell *> cells) : Boundary(std::move(cells)) {}
 
 void OutflowBoundary::applyPressure(Fields &field) {
     // Dirichlet BC; Pressure fixed to be 0
     for (auto cell : _cells) {
-        field.p(cell->i(), cell->j()) = 0.;
+        // left boundary
+        if (cell->is_border(border_position::RIGHT)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i()+1, cell->j());
+        }
+        // right boundary
+        if (cell->is_border(border_position::LEFT)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i()-1, cell->j());
+        }
+        // bottom boundary
+        if (cell->is_border(border_position::TOP)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j()+1);
+        }
+        // top boundary
+        if (cell->is_border(border_position::BOTTOM)) {
+            field.p(cell->i(), cell->j()) = field.p(cell->i(), cell->j()-1);
+        }
     }
 }
 
@@ -204,21 +209,21 @@ void OutflowBoundary::applyVelocity(Fields &field) {
         // left boundary
         if (cell->is_border(border_position::RIGHT)) {
             field.u(cell->i(), cell->j()) = field.u(cell->i() + 1, cell->j());
-            field.v(cell->i(), cell->j()) = field.v(cell->i() + 1, cell->j());
+            field.v(cell->i(), cell->j()) = field.v(cell->i() + 2, cell->j());
         }
         // right boundary
         if (cell->is_border(border_position::LEFT)) {
             field.u(cell->i(), cell->j()) = field.u(cell->i() - 1, cell->j());
-            field.v(cell->i(), cell->j()) = field.v(cell->i() - 1, cell->j());
+            field.v(cell->i(), cell->j()) = field.v(cell->i() - 2, cell->j());
         }
         // bottom boundary
         if (cell->is_border(border_position::TOP)) {
-            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 1);
+            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() + 2);
             field.v(cell->i(), cell->j()) = field.v(cell->i(), cell->j() + 1);
         }
         // top boundary
         if (cell->is_border(border_position::BOTTOM)) {
-            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() - 1);
+            field.u(cell->i(), cell->j()) = field.u(cell->i(), cell->j() - 2);
             field.v(cell->i(), cell->j()) = field.v(cell->i(), cell->j() - 1);
         }
     }

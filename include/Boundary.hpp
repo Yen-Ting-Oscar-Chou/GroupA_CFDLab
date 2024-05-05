@@ -99,12 +99,8 @@ class InflowBoundary : public Boundary {
  */
 class OutflowBoundary : public Boundary {
   public:
-    OutflowBoundary(std::vector<Cell *> cells, double uout, double vout);
+    OutflowBoundary(std::vector<Cell *> cells);
     ~OutflowBoundary() override = default;
     void applyVelocity(Fields &field) override;
     void applyPressure(Fields &field) override;
-
-  private:
-    double _uout;
-    double _vout;
 };
