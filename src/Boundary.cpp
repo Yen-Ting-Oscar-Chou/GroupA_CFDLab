@@ -8,10 +8,7 @@ void applyNeumannPressure(std::vector<Cell *> &cells, Fields &field) {
         const auto &borders = cell->borders();
         if (borders.empty()) {
             continue;
-        } else if (borders.size() > 2) {
-            throw std::logic_error("A cell must not have more than 2 fluid cell neighbors");
         }
-        // TODO: Check fluid cells on two sides
 
         double p = 0.;
         for (const auto &border : borders) {
@@ -107,6 +104,8 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
         else if (cell->is_border(border_position::BOTTOM)) {
             field.u(cell->i(), cell->j()) = -field.u(cell->i(), cell->j() - 1);
             field.v(cell->i(), cell->j() - 1) = 0.;
+        } else {
+            throw std::logic_error("A cell can only have up to two adjacent neighboring fluid cells");
         }
     }
 }
