@@ -11,11 +11,12 @@ This problem requires visualization of results using the standard conditions. Th
 Pressure:
 ![Pressure.png](Pressure.png)
 
+
 Velocity magnitude:
 ![Velocity_Magnitude.png](Velocity_Magnitude.png)
 
 X component of velocity ($u$):
-![Velocity_x_component__u_.png](Velocity_x_compoent__u_.png)
+![Velocity_x_component__u_.png](Velocity_x_component__u_.png)
 
 Y component of velocity ($v$):
 ![Velocity_y_component__v_.png](Velocity_y_component__v_.png)
