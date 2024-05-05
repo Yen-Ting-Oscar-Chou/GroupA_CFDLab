@@ -275,7 +275,7 @@ void Case::simulate() {
         _field.calculate_velocities(_grid);
 
         if (t >= output_counter) {
-            output_vtk(timestep, 0);
+            output_vtk(timestep);
             std::cout << 100 * t / _t_end << "% done";
             if (variable) {
                 std::cout << " (dt = " << dt << ")";
