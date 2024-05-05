@@ -6,7 +6,7 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 
 
 ## Problem 4
-Visualization of the results as required are  shown next:
+This problem requires visulization of results as per different conditions. The corresponding images are shown next:
 
 $pressure$:
 ![Pressure.png](Pressure.png)
