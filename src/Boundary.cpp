@@ -65,7 +65,10 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
     for (auto cell : _cells) {
         auto i = cell->i();
         auto j = cell->j();
-        auto type = cell->type();
+
+        if (cell->borders().size() > 2) {
+            throw std::logic_error("A wall cell must not have more than two neighboring fluid cells");
+        }
 
         // corner boundary: fluid at top and left
         if (cell->is_border(border_position::TOP) && cell->is_border(border_position::LEFT)) {
@@ -115,7 +118,7 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
             field.u(i, j) = -field.u(i, j - 1);
             field.v(i, j - 1) = 0.;
         } else if (!cell->borders().empty()) {
-            throw std::logic_error("A cell can only have up to two adjacent neighboring fluid cells");
+            throw std::logic_error("A wall cell must not have two neighboring fluid cells on opposite sides");
         }
     }
 }
