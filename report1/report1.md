@@ -14,13 +14,13 @@ $pressure$:
 $Velocity Magnitude$:
 ![Velocity_Magnitude.png](Velocity_Magnitude.png)
 
-$X component of Velocity (u)$:
+$X component of  Velocity (u)$:
 ![Velocity_x_compoent__u_.png](Velocity_x_compoent__u_.png)
 
-$Y component of Velocity (v)$:
-![Velocity_y_compoent__v_.png](Velocity_v_compoent__y_.png)
+$Y component of  Velocity (v)$:
+![Velocity_y_component__v_.png](Velocity_v_component__y_.png)
 
-$Glyph Velocity$:
+$Glyph  Velocity$:
 ![Glyph_Velocity.png](Glyph_Velocity.png)
 
 $Stream Tracer$:
