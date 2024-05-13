@@ -23,30 +23,30 @@ Case::Case(std::string file_name, int argn, char **args) {
     // Read input parameters
     const int MAX_LINE_LENGTH = 1024;
     std::ifstream file(file_name);
-    double nu{};                        /* viscosity */
-    double UI{};                        /* velocity x-direction */
-    double VI{};                        /* velocity y-direction */
-    double UIN{};                       /* inlet velocity x-direction */
-    double VIN{};                       /* inlet velocity y-direction */
-    double PI{};                        /* pressure */
-    double TI{};                        /* temperature */
-    double GX{};                        /* gravitation x-direction */
-    double GY{};                        /* gravitation y-direction */
-    double xlength{};                   /* length of the domain x-dir. */
-    double ylength{};                   /* length of the domain y-dir. */
-    double dt{};                        /* time step */
-    int imax{};                         /* number of cells x-direction */
-    int jmax{};                         /* number of cells y-direction */
-    double gamma{};                     /* uppwind differencing factor */
-    double omg{};                       /* relaxation factor */
-    double tau{};                       /* safety factor for time step */
-    int itermax{};                      /* max. number of iterations for pressure per time step */
-    double eps{};                       /* accuracy bound for pressure */
-    bool energy_eq{};                   /* whether to use the energy equation */
-    double alpha{};                     /* thermal diffusivity */
-    double beta{};                      /* thermal extension coefficient */
-    int num_walls{};                    /* number of walls */
-    std::map<int, double> wall_temp{};  /* wall temperatures */
+    double nu{};                       /* viscosity */
+    double UI{};                       /* velocity x-direction */
+    double VI{};                       /* velocity y-direction */
+    double UIN{};                      /* inlet velocity x-direction */
+    double VIN{};                      /* inlet velocity y-direction */
+    double PI{};                       /* pressure */
+    double TI{};                       /* temperature */
+    double GX{};                       /* gravitation x-direction */
+    double GY{};                       /* gravitation y-direction */
+    double xlength{};                  /* length of the domain x-dir. */
+    double ylength{};                  /* length of the domain y-dir. */
+    double dt{};                       /* time step */
+    int imax{};                        /* number of cells x-direction */
+    int jmax{};                        /* number of cells y-direction */
+    double gamma{};                    /* uppwind differencing factor */
+    double omg{};                      /* relaxation factor */
+    double tau{};                      /* safety factor for time step */
+    int itermax{};                     /* max. number of iterations for pressure per time step */
+    double eps{};                      /* accuracy bound for pressure */
+    bool energy_eq{};                  /* whether to use the energy equation */
+    double alpha{};                    /* thermal diffusivity */
+    double beta{};                     /* thermal extension coefficient */
+    int num_walls{};                   /* number of walls */
+    std::map<int, double> wall_temp{}; /* wall temperatures */
 
     std::cout << "Reading in file " << file_name << "...\n";
 
@@ -137,12 +137,10 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {
-        _boundaries.push_back(
-            std::make_unique<InflowBoundary>(_grid.inflow_cells(), UIN, VIN));
+        _boundaries.push_back(std::make_unique<InflowBoundary>(_grid.inflow_cells(), UIN, VIN));
     }
     if (not _grid.outflow_cells().empty()) {
-        _boundaries.push_back(
-            std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
+        _boundaries.push_back(std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
     }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
@@ -214,7 +212,8 @@ void Case::set_file_names(std::string file_name) {
  *   or the maximum number of the iterations are performed using solve() member function of PressureSolver DONE
  * - Update pressure boundary conditions after each iteration of the SOR solver Done
  * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
- * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
+ * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class
+ * DONE
  * - Write vtk files using output_vtk() function DONE
  *
  * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
@@ -239,16 +238,23 @@ void Case::simulate() {
         if (variable) dt = _field.calculate_dt(_grid);
 
         // Set velocity boundary conditions
-        for (auto &boundary: _boundaries) {
+        for (auto &boundary : _boundaries) {
             boundary->applyVelocity(_field);
         }
 
         // Calculate temperatures
-        _field.calculate_temperatures(_grid);
+        if (_field.energy_eq()) {
+            _field.calculate_temperatures(_grid);
+            for (auto &boundary : _boundaries) {
+                if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(&*boundary)) {
+                    temperature_boundary->applyTemperature(_field);
+                }
+            }
+        }
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
-        for (auto &boundary: _boundaries) {
+        for (auto &boundary : _boundaries) {
             boundary->applyFlux(_field);
         }
 
@@ -261,7 +267,7 @@ void Case::simulate() {
             auto res = _pressure_solver->solve(_field, _grid, _boundaries);
 
             // Apply pressure boundary conditions
-            for (auto &boundary: _boundaries) {
+            for (auto &boundary : _boundaries) {
                 boundary->applyPressure(_field);
             }
 
@@ -294,8 +300,8 @@ void Case::simulate() {
 
     std::cout << "Done.\n\nSummary:\n";
     std::cout << "Number of iterations: " << timestep << "\n";
-    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
-              << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
+    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter << " ("
+              << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
 }
 
 void Case::output_vtk(int timestep, int my_rank) {

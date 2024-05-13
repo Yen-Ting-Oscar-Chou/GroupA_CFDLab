@@ -41,19 +41,42 @@ class Boundary {
 };
 
 /**
+ * @brief Abstract of boundary conditions.
+ *
+ * This class patches the physical values to the given field.
+ */
+class TemperatureBoundary : public Boundary {
+  public:
+    /**
+     * @brief Method to patch the temperature boundary conditions to the given field.
+     *
+     * @param[in] Field to be applied
+     */
+    virtual void applyTemperature(Fields &field);
+
+    virtual ~TemperatureBoundary() = default;
+
+  protected:
+    std::map<int, double> _wall_temperature;
+
+    TemperatureBoundary(std::vector<Cell *> cells);
+    TemperatureBoundary(std::vector<Cell *> cells, std::map<int, double> _wall_temperature);
+
+    void applyTemperatureDirichlet(Fields &field, Cell *cell);
+    static void applyTemperatureNeumann(Fields &field, Cell *cell);
+};
+
+/**
  * @brief Fixed wall boundary condition for the outer boundaries of the domain.
  * Dirichlet for velocities, which is zero, Neumann for pressure
  */
-class FixedWallBoundary : public Boundary {
+class FixedWallBoundary : public TemperatureBoundary {
   public:
     FixedWallBoundary(std::vector<Cell *> cells);
     FixedWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_temperature);
     ~FixedWallBoundary() override = default;
     void applyVelocity(Fields &field) override;
     void applyPressure(Fields &field) override;
-
-  private:
-    std::map<int, double> _wall_temperature;
 };
 
 /**
@@ -61,7 +84,7 @@ class FixedWallBoundary : public Boundary {
  * Dirichlet for velocities for the given velocity parallel to the fluid,
  * Neumann for pressure
  */
-class MovingWallBoundary : public Boundary {
+class MovingWallBoundary : public TemperatureBoundary {
   public:
     MovingWallBoundary(std::vector<Cell *> cells, double wall_velocity);
     MovingWallBoundary(std::vector<Cell *> cells, std::map<int, double> wall_velocity,
@@ -72,7 +95,6 @@ class MovingWallBoundary : public Boundary {
 
   private:
     std::map<int, double> _wall_velocity;
-    std::map<int, double> _wall_temperature;
 };
 
 /**

@@ -123,3 +123,5 @@ double &Fields::rs(int i, int j) { return _RS(i, j); }
 Matrix<double> &Fields::p_matrix() { return _P; }
 
 double Fields::dt() const { return _dt; }
+
+bool Fields::energy_eq() const { return _energy_eq; }

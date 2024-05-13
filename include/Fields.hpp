@@ -98,6 +98,9 @@ class Fields {
     /// get timestep size
     double dt() const;
 
+    /// get whether to use energy equation
+    bool energy_eq() const;
+
     /// pressure matrix access and modify
     Matrix<double> &p_matrix();
 
