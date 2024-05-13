@@ -73,11 +73,20 @@ double Fields::calculate_dt(Grid &grid) {
         }
     }
 
-    auto dt1 = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
-    auto dt2 = grid.dx() / umax;
-    auto dt3 = grid.dy() / vmax;
+    // Time stepping constraints
+    // convection
+    auto dt_conv = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
+    // maximum u
+    auto dt_umax = grid.dx() / umax;
+    // maximum v
+    auto dt_vmax = grid.dy() / vmax;
+    // energy transport
+    double dt_temp = INFINITY;
+    if (_energy_eq) {
+        dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
+    }
 
-    _dt = _tau * std::min({dt1, dt2, dt3});
+    _dt = _tau * std::min({dt_conv, dt_umax, dt_vmax, dt_temp});
     return _dt;
 }
 
