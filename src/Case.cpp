@@ -243,6 +243,9 @@ void Case::simulate() {
             boundary->applyVelocity(_field);
         }
 
+        // Calculate temperatures
+        _field.calculate_temperatures(_grid);
+
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
         for (auto &boundary: _boundaries) {
