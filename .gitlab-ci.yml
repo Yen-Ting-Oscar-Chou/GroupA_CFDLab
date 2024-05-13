@@ -17,6 +17,7 @@ check-format-job:
   only:  
     - master
     - merge_requests
+    - worksheet1
 
 check-compile-full:
   stage: build
@@ -25,3 +26,4 @@ check-compile-full:
   only:  
     - master
     - merge_requests
+    - worksheet1

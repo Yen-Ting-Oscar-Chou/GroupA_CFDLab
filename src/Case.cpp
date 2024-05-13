@@ -91,6 +91,12 @@ Case::Case(std::string file_name, int argn, char **args) {
     _grid = Grid(_geom_name, domain);
     _field = Fields(nu, dt, tau, _grid.domain().size_x, _grid.domain().size_y, UI, VI, PI);
 
+    if (dt == 0.) {
+        std::cout << "Using variable time stepping.\n";
+    } else {
+        std::cout << "Using time step " << dt << ".\n";
+    }
+
     _discretization = Discretization(domain.dx, domain.dy, gamma);
     _pressure_solver = std::make_unique<SOR>(omg);
     _max_iter = itermax;
@@ -104,6 +110,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     if (not _grid.fixed_wall_cells().empty()) {
         _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells()));
     }
+
+    std::cout << std::endl;
 }
 
 void Case::set_file_names(std::string file_name) {
@@ -156,17 +164,17 @@ void Case::set_file_names(std::string file_name) {
 /**
  * This function is the main simulation loop. In the simulation loop, following steps are required
  * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
- *   using applyVelocity() member function of Boundary class
+ *   using applyVelocity() member function of Boundary class DONE
  * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
- *   Flux consists of diffusion and convection part, which are located in Discretization class
- * - Apply Flux boundary conditions using applyFlux()
- * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class
+ *   Flux consists of diffusion and convection part, which are located in Discretization class DONE
+ * - Apply Flux boundary conditions using applyFlux() DONE
+ * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class DONE
  * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
- *   or the maximum number of the iterations are performed using solve() member function of PressureSolver
- * - Update pressure boundary conditions after each iteration of the SOR solver
- * - Calculate the velocities u and v using calculate_velocities() member function of Fields class
- * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class
- * - Write vtk files using output_vtk() function
+ *   or the maximum number of the iterations are performed using solve() member function of PressureSolver DONE
+ * - Update pressure boundary conditions after each iteration of the SOR solver Done
+ * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
+ * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class DONE
+ * - Write vtk files using output_vtk() function DONE
  *
  * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
  * interface and/or common functions. You need to define functions with individual functionalities in inherited
@@ -175,11 +183,77 @@ void Case::set_file_names(std::string file_name) {
  * For information about the classes and functions, you can check the header files.
  */
 void Case::simulate() {
-
     double t = 0.0;
     double dt = _field.dt();
+    bool variable = dt == 0.;
     int timestep = 0;
-    double output_counter = 0.0;
+    double output_counter = _output_freq;
+    int num_max_iter = 0;
+
+    output_vtk(0, 0);
+
+    std::cout << "Progress: \n";
+
+    while (t < _t_end) {
+        // Variable time step
+        // If user chose 0, use dynamic time stepping
+        if (variable) dt = _field.calculate_dt(_grid);
+
+        // Set velocity boundary conditions
+        for (auto &boundary: _boundaries) {
+            boundary->applyVelocity(_field);
+        }
+
+        // Calculate fluxes
+        _field.calculate_fluxes(_grid);
+        for (auto &boundary: _boundaries) {
+            boundary->applyFlux(_field);
+        }
+
+        // Calculate RHS of pressure equation
+        _field.calculate_rs(_grid);
+
+        // Solve Poisson equation
+        bool reached_tolerance = false;
+        for (int i = 0; i < _max_iter; i++) {
+            auto res = _pressure_solver->solve(_field, _grid, _boundaries);
+
+            // Apply pressure boundary conditions
+            for (auto &boundary: _boundaries) {
+                boundary->applyPressure(_field);
+            }
+
+            // Stop if desired tolerance reached
+            if (res < _tolerance) {
+                reached_tolerance = true;
+                break;
+            }
+        }
+        if (!reached_tolerance) {
+            num_max_iter++;
+        }
+
+        _field.calculate_velocities(_grid);
+
+        if (t > output_counter) {
+            output_vtk(timestep, 0);
+            std::cout << 100 * t / _t_end << "% done";
+            if (variable) {
+                std::cout << " (dt = " << dt << ")";
+            }
+            std::cout << "\n";
+            output_counter += _output_freq;
+        }
+
+        // Update time
+        t += dt;
+        timestep++;
+    }
+
+    std::cout << "\n\nSummary:\n";
+    std::cout << "Number of iterations: " << timestep << "\n";
+    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter
+              << " (" << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
