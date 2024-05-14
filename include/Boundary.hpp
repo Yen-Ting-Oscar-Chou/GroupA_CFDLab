@@ -102,9 +102,10 @@ class MovingWallBoundary : public TemperatureBoundary {
  * Dirichlet for velocities for the given velocity orthogonal to the fluid,
  * Neumann for pressure
  */
-class InflowBoundary : public Boundary {
+class InflowBoundary : public TemperatureBoundary {
   public:
     InflowBoundary(std::vector<Cell *> cells, double uin, double vin);
+    InflowBoundary(std::vector<Cell *> cells, double uin, double vin, std::map<int, double> wall_temperature);
     ~InflowBoundary() override = default;
     void applyVelocity(Fields &field) override;
     void applyPressure(Fields &field) override;

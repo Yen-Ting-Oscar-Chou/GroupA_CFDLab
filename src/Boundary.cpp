@@ -224,7 +224,11 @@ void MovingWallBoundary::applyVelocity(Fields &field) {
 void MovingWallBoundary::applyPressure(Fields &field) { applyPressureNeumann(_cells, field); }
 
 InflowBoundary::InflowBoundary(std::vector<Cell *> cells, double uin, double vin)
-    : Boundary(std::move(cells)), _uin(uin), _vin(vin) {}
+    : TemperatureBoundary(std::move(cells)), _uin(uin), _vin(vin) {}
+
+InflowBoundary::InflowBoundary(std::vector<Cell *> cells, double uin, double vin,
+                               std::map<int, double> wall_temperature)
+    : TemperatureBoundary(std::move(cells), std::move(wall_temperature)), _uin(uin), _vin(vin) {}
 
 void InflowBoundary::applyPressure(Fields &field) { applyPressureNeumann(_cells, field); }
 
