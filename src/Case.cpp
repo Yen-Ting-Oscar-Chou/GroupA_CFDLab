@@ -122,7 +122,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
-    _field = Fields(nu, alpha, beta, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
+    _field = Fields(nu, alpha, beta, GX, GY, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
 
     if (dt == 0.) {
         std::cout << "Using variable time stepping.\n";
@@ -144,10 +144,10 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
     if (not _grid.moving_wall_cells().empty()) {
         _boundaries.push_back(
-            std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), LidDrivenCavity::wall_velocity));
+            std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), wall_vel, wall_temp));
     }
     if (not _grid.fixed_wall_cells().empty()) {
-        _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells()));
+        _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells(), wall_temp));
     }
 
     std::cout << std::endl;
@@ -345,6 +345,11 @@ void Case::output_vtk(int timestep, int my_rank) {
     Velocity->SetName("velocity");
     Velocity->SetNumberOfComponents(3);
 
+    // Temperature Array
+    vtkSmartPointer<vtkDoubleArray> Temperature = vtkSmartPointer<vtkDoubleArray>::New();
+    Temperature->SetName("temperature");
+    Temperature->SetNumberOfComponents(1);
+
     // Temp Velocity
     float vel[3];
     vel[2] = 0; // Set z component to 0
@@ -354,9 +359,13 @@ void Case::output_vtk(int timestep, int my_rank) {
         for (int i = 1; i < _grid.domain().size_x + 1; i++) {
             double pressure = _field.p(i, j);
             Pressure->InsertNextTuple(&pressure);
+
             vel[0] = (_field.u(i - 1, j) + _field.u(i, j)) * 0.5;
             vel[1] = (_field.v(i, j - 1) + _field.v(i, j)) * 0.5;
             Velocity->InsertNextTuple(vel);
+
+            double temperature = _field.t(i, j);
+            Temperature->InsertNextTuple(&temperature);
         }
     }
 
@@ -380,6 +389,11 @@ void Case::output_vtk(int timestep, int my_rank) {
     // Add Velocity to Structured Grid
     structuredGrid->GetCellData()->AddArray(Velocity);
     structuredGrid->GetPointData()->AddArray(VelocityPoints);
+
+    // Add Temperature to Structured Grid
+    if (_field.energy_eq()) {
+        structuredGrid->GetCellData()->AddArray(Temperature);
+    }
 
     // Blank wall cells
     for (int j = 0; j < _grid.domain().size_y; j++) {

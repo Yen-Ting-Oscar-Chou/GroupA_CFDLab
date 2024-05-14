@@ -5,9 +5,9 @@
 #include "Communication.hpp"
 #include "Fields.hpp"
 
-Fields::Fields(double nu, double alpha, double beta, double dt, double tau, int imax, int jmax, bool energy_eq,
-               double UI, double VI, double PI, double TI)
-    : _nu(nu), _alpha(alpha), _beta(beta), _dt(dt), _tau(tau), _energy_eq(energy_eq) {
+Fields::Fields(double nu, double alpha, double beta, double gx, double gy, double dt, double tau, int imax, int jmax,
+               bool energy_eq, double UI, double VI, double PI, double TI)
+    : _nu(nu), _alpha(alpha), _beta(beta), _gx(gx), _gy(gy), _dt(dt), _tau(tau), _energy_eq(energy_eq) {
     _U = Matrix<double>(imax + 2, jmax + 2, UI);
     _V = Matrix<double>(imax + 2, jmax + 2, VI);
     _P = Matrix<double>(imax + 2, jmax + 2, PI);
