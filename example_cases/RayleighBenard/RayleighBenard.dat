@@ -22,16 +22,14 @@ jmax         18
 # tau: safety factor for time step size control
 #--------------------------------------------
 dt           0
-t_end        10
-#10000.0
+t_end        10000.0
 tau          0.5
 
 #--------------------------------------------
 #               output
 # dt_value: time interval for writing files
 #--------------------------------------------
-dt_value     1
-#100.0
+dt_value     100.0
 
 #--------------------------------------------
 #               pressure
