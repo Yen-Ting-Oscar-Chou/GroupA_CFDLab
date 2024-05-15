@@ -5,12 +5,9 @@
 #include "Communication.hpp"
 #include "Fields.hpp"
 
-Fields::Fields(
-    double nu, double alpha, double beta,
-    double dt, double tau, int imax, int jmax, bool energy_eq,
-    double UI, double VI, double PI, double TI
-)
-    : _nu(nu), _alpha(alpha), _beta(beta), _dt(dt), _tau(tau), _energy_eq(energy_eq) {
+Fields::Fields(double nu, double alpha, double beta, double gx, double gy, double dt, double tau, int imax, int jmax,
+               bool energy_eq, double UI, double VI, double PI, double TI)
+    : _nu(nu), _alpha(alpha), _beta(beta), _gx(gx), _gy(gy), _dt(dt), _tau(tau), _energy_eq(energy_eq) {
     _U = Matrix<double>(imax + 2, jmax + 2, UI);
     _V = Matrix<double>(imax + 2, jmax + 2, VI);
     _P = Matrix<double>(imax + 2, jmax + 2, PI);
@@ -29,12 +26,22 @@ void Fields::calculate_fluxes(Grid &grid) {
         // F
         auto convective_f = Discretization::convection_u(_U, _V, i, j);
         auto diffusive_f = _nu * Discretization::laplacian(_U, i, j);
-        _F(i, j) = _U(i, j) + _dt * (diffusive_f + convective_f + _gx);
+        _F(i, j) = _U(i, j) + _dt * (diffusive_f + convective_f);
+        if (_energy_eq) {
+            _F(i, j) -= _beta * _dt / 2 * (_T(i, j) + _T(i + 1, j)) * _gx;
+        } else {
+            _F(i, j) += _dt * _gx;
+        }
 
         // G
         auto convective_g = Discretization::convection_v(_U, _V, i, j);
         auto diffusive_g = _nu * Discretization::laplacian(_V, i, j);
-        _G(i, j) = _V(i, j) + _dt * (diffusive_g + convective_g + _gy);
+        _G(i, j) = _V(i, j) + _dt * (diffusive_g + convective_g);
+        if (_energy_eq) {
+            _G(i, j) -= _beta * _dt / 2 * (_T(i, j) + _T(i, j + 1)) * _gy;
+        } else {
+            _G(i, j) += _dt * _gy;
+        }
     }
 }
 
@@ -54,6 +61,24 @@ void Fields::calculate_velocities(Grid &grid) {
 
         _U(i, j) = _F(i, j) - _dt / grid.dx() * (_P(i + 1, j) - _P(i, j));
         _V(i, j) = _G(i, j) - _dt / grid.dy() * (_P(i, j + 1) - _P(i, j));
+
+        if (std::isnan(_U(i, j))) throw std::runtime_error("Encountered NaN");
+        if (std::isnan(_V(i, j))) throw std::runtime_error("Encountered NaN");
+    }
+}
+
+void Fields::calculate_temperatures(Grid &grid) {
+    auto T_old = _T;
+
+    for (auto cell : grid.fluid_cells()) {
+        auto i = cell->i();
+        auto j = cell->j();
+
+        auto convection_Tx = Discretization::convection_Tx(_U, T_old, i, j);
+        auto convection_Ty = Discretization::convection_Ty(_V, T_old, i, j);
+        auto diffusion = _alpha * Discretization::laplacian(T_old, i, j);
+
+        _T(i, j) = T_old(i, j) + _dt * (convection_Tx + convection_Ty + diffusion);
     }
 }
 
@@ -73,11 +98,21 @@ double Fields::calculate_dt(Grid &grid) {
         }
     }
 
-    auto dt1 = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
-    auto dt2 = grid.dx() / umax;
-    auto dt3 = grid.dy() / vmax;
+    // Time stepping constraints
+    // convection
+    auto dt_conv = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
+    // maximum u
+    auto dt_umax = grid.dx() / umax;
+    // maximum v
+    auto dt_vmax = grid.dy() / vmax;
+    // energy transport
+    double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
 
-    _dt = _tau * std::min({dt1, dt2, dt3});
+    auto dt = std::min({dt_conv, dt_umax, dt_vmax});
+    if (_energy_eq) {
+        dt = std::min({dt, dt_temp});
+    }
+    _dt = _tau * dt;
     return _dt;
 }
 
@@ -86,8 +121,11 @@ double &Fields::u(int i, int j) { return _U(i, j); }
 double &Fields::v(int i, int j) { return _V(i, j); }
 double &Fields::f(int i, int j) { return _F(i, j); }
 double &Fields::g(int i, int j) { return _G(i, j); }
+double &Fields::t(int i, int j) { return _T(i, j); }
 double &Fields::rs(int i, int j) { return _RS(i, j); }
 
 Matrix<double> &Fields::p_matrix() { return _P; }
 
 double Fields::dt() const { return _dt; }
+
+bool Fields::energy_eq() const { return _energy_eq; }
