@@ -61,6 +61,9 @@ void Fields::calculate_velocities(Grid &grid) {
 
         _U(i, j) = _F(i, j) - _dt / grid.dx() * (_P(i + 1, j) - _P(i, j));
         _V(i, j) = _G(i, j) - _dt / grid.dy() * (_P(i, j + 1) - _P(i, j));
+
+        if (std::isnan(_U(i, j))) throw std::runtime_error("Encountered NaN");
+        if (std::isnan(_V(i, j))) throw std::runtime_error("Encountered NaN");
     }
 }
 
@@ -72,7 +75,7 @@ void Fields::calculate_temperatures(Grid &grid) {
         auto j = cell->j();
 
         auto convection_Tx = Discretization::convection_Tx(_U, T_old, i, j);
-        auto convection_Ty = Discretization::convection_Ty(_U, T_old, i, j);
+        auto convection_Ty = Discretization::convection_Ty(_V, T_old, i, j);
         auto diffusion = _alpha * Discretization::laplacian(T_old, i, j);
 
         _T(i, j) = T_old(i, j) + _dt * (convection_Tx + convection_Ty + diffusion);
@@ -103,12 +106,13 @@ double Fields::calculate_dt(Grid &grid) {
     // maximum v
     auto dt_vmax = grid.dy() / vmax;
     // energy transport
-    double dt_temp = INFINITY;
-    if (_energy_eq) {
-        dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
-    }
+    double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
 
-    _dt = _tau * std::min({dt_conv, dt_umax, dt_vmax, dt_temp});
+    auto dt = std::min({dt_conv, dt_umax, dt_vmax});
+    if (_energy_eq) {
+        dt = std::min({dt, dt_temp});
+    }
+    _dt = _tau * dt;
     return _dt;
 }
 
