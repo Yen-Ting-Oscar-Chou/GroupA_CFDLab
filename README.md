@@ -25,19 +25,21 @@ This will run the case file and create the output folder `../example_cases/LidDr
 
 Example output:
 ```
+No geometry file specified. Using lid-driven cavity.
 Using variable time stepping.
 
 Progress: 
 1% done (dt = 0.005)
 2% done (dt = 0.005)
-...
-98% done(dt = 0.005)
+[...]
+98% done (dt = 0.005)
 99% done (dt = 0.005)
-
+Done.
 
 Summary:
 Number of iterations: 10000
 Number of non-convergent Poisson solutions: 76 (0.76%)
+Process finished with exit code 0
 ```
 
 In order to use variable time stepping, set `dt` to 0.
