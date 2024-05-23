@@ -1,7 +1,7 @@
 
 #include <algorithm>
 #include <cmath>
-
+#include <stdexcept>
 #include "Communication.hpp"
 #include "Fields.hpp"
 
