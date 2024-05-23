@@ -1,6 +1,8 @@
-#include "Fields.hpp"
+#include <iostream>
 #include <iterator>
 #include <mpi.h>
+
+#include "Fields.hpp"
 
 class Communication {
   private:
@@ -10,7 +12,7 @@ class Communication {
     static int _rank;
     static int _size;
 
-    static void init_parallel(int argc, char **argv);
+    static void init_parallel(int *argc, char ***argv);
 
     static void finalize();
 
@@ -28,3 +30,11 @@ class Communication {
         MPI_Allreduce(begin, &min, count, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
     }
 };
+
+template <typename... T> void print(T... args) {
+    if (Communication::_rank == 0) (std::cout << ... << args);
+}
+
+template <typename... T> void eprint(T... args) {
+    if (Communication::_rank == 0) (std::cerr << ... << args);
+}

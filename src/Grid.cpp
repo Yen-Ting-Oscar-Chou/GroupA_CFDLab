@@ -1,10 +1,10 @@
 #include <algorithm>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <vector>
 
 #include "Enums.hpp"
+#include "Communication.hpp"
 #include "Grid.hpp"
 
 Grid::Grid(std::string geom_name, Domain &domain) {
@@ -224,7 +224,7 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // First line : version
     getline(infile, inputLine);
     if (inputLine != "P2") {
-        std::cerr << "First line of the PGM file should be P2" << std::endl;
+        eprint("First line of the PGM file should be P2");
     }
 
     // Second line : comment

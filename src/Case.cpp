@@ -17,6 +17,7 @@ namespace filesystem = std::filesystem;
 #include <vtkTuple.h>
 
 #include "Case.hpp"
+#include "Communication.hpp"
 #include "Enums.hpp"
 
 Case::Case(std::string file_name, int argn, char **args) {
@@ -48,7 +49,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     int num_walls{};                   /* number of walls */
     std::map<int, double> wall_temp{}; /* wall temperatures */
 
-    std::cout << "Reading in file " << file_name << "...\n";
+    print("Reading in file ", file_name, "...\n");
 
     if (file.is_open()) {
 
@@ -103,10 +104,10 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
-        std::cout << "No geometry file specified. Using lid-driven cavity.\n";
+        print("No geometry file specified. Using lid-driven cavity.\n");
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
     } else {
-        std::cout << "Reading geometry file " << _geom_name << "...\n";
+        print("Reading geometry file ", _geom_name, "...\n");
     }
 
     // Set file names for geometry file and output directory
@@ -122,12 +123,13 @@ Case::Case(std::string file_name, int argn, char **args) {
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
-    _field = Fields(nu, alpha, beta, GX, GY, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
+    _field = Fields(nu, alpha, beta, GX, GY, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI,
+                    PI, TI);
 
     if (dt == 0.) {
-        std::cout << "Using variable time stepping.\n";
+        print("Using variable time stepping.\n");
     } else {
-        std::cout << "Using time step " << dt << ".\n";
+        print("Using time step ", dt, ".\n");
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
@@ -143,14 +145,13 @@ Case::Case(std::string file_name, int argn, char **args) {
         _boundaries.push_back(std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
     }
     if (not _grid.moving_wall_cells().empty()) {
-        _boundaries.push_back(
-            std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), wall_vel, wall_temp));
+        _boundaries.push_back(std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), wall_vel, wall_temp));
     }
     if (not _grid.fixed_wall_cells().empty()) {
         _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells(), wall_temp));
     }
 
-    std::cout << std::endl;
+    print("\n");
 }
 
 void Case::set_file_names(std::string file_name) {
@@ -193,10 +194,8 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        std::cerr << "Output directory " << folder << " could not be created." << std::endl;
-        std::cerr << "Make sure that you have write permissions to the "
-                     "corresponding location"
-                  << std::endl;
+        eprint("Output directory ", folder, " could not be created.\n");
+        eprint("Make sure that you have write permissions to the corresponding location\n");
     }
 }
 
@@ -230,7 +229,7 @@ void Case::simulate() {
     double output_counter = _output_freq;
     int num_max_iter = 0;
 
-    std::cout << "Progress: \n";
+    print("Progress: \n");
 
     while (t < _t_end) {
         // Variable time step
@@ -285,11 +284,11 @@ void Case::simulate() {
 
         if (t >= output_counter) {
             output_vtk(timestep);
-            std::cout << 100 * t / _t_end << "% done";
+            print(100 * t / _t_end, "% done");
             if (variable) {
-                std::cout << " (dt = " << dt << ")";
+                print(" (dt = ", dt, ")");
             }
-            std::cout << "\n";
+            print("\n");
             output_counter += _output_freq;
         }
 
@@ -298,10 +297,10 @@ void Case::simulate() {
         timestep++;
     }
 
-    std::cout << "Done.\n\nSummary:\n";
-    std::cout << "Number of iterations: " << timestep << "\n";
-    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter << " ("
-              << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
+    print("Done.\n\nSummary:\n");
+    print("Number of iterations: ", timestep, "\n");
+    print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
+          100. * static_cast<double>(num_max_iter) / timestep, "%)");
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
