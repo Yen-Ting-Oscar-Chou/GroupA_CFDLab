@@ -36,17 +36,18 @@ void Communication::init_parallel(int *argc, char ***argv) {
     MPI_Init(argc, argv);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
-    if (_size != 1 && _size % 2 != 0) {
-        throw std::logic_error("Only even number of threads allowed");
-    }
+    //Division of processors in a cartesian grid 
+    _dims = {0, 0};
+    MPI_Dims_create(_size, 2, _dims.data());
 
-    if (_size == 1) {
-        _dims = {1, 1};
-    } else {
-        _dims = {_size / 2, _size / 2};
-    }
+    
     const int periods[2]{false, false};
-    MPI_Cart_create(MPI_COMM_WORLD, 2, _dims.data(), periods, true, &_communicator);
+    int status = MPI_Cart_create(MPI_COMM_WORLD, 2, _dims.data(), periods, true, &_communicator);
+    
+    if (status != MPI_SUCCESS) {
+        MPI_Finalize();
+        throw std::runtime_error("MPI_Cart_create failed");
+    }
 
     MPI_Comm_rank(_communicator, &_rank);
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
