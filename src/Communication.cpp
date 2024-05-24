@@ -6,6 +6,13 @@
 MPI_Comm Communication::_communicator;
 int Communication::_size;
 int Communication::_rank;
+std::array<int, 2> Communication::_coords;
+
+int Communication::size() { return _size; }
+
+int Communication::rank() { return _rank; }
+
+int Communication::coord(int i) { return _coords.at(i); }
 
 void Communication::init_parallel(int *argc, char ***argv) {
     MPI_Init(argc, argv);
@@ -27,6 +34,11 @@ void Communication::init_parallel(int *argc, char ***argv) {
     MPI_Cart_create(MPI_COMM_WORLD, 2, dims, periods, true, &_communicator);
 
     MPI_Comm_rank(_communicator, &_rank);
+    MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
+
+    if (_size > 1) {
+        print("Using ", _size, " MPI processes.\n");
+    }
 }
 
 void Communication::finalize() { MPI_Finalize(); }
