@@ -4,7 +4,6 @@
 #include "Communication.hpp"
 
 int main(int argn, char **args) {
-    std::string{};
     Communication::init_parallel(&argn, &args);
 
     if (argn > 1) {
@@ -15,4 +14,6 @@ int main(int argn, char **args) {
         print("Error: No input file is provided to fluidchen.");
         print("Example usage: /path/to/fluidchen /path/to/input_data.dat");
     }
+
+    Communication::finalize();
 }
