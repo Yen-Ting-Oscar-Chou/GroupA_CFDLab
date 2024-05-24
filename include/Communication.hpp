@@ -24,13 +24,13 @@ class Communication {
 
   public:
     /// Getter of total number of processors
-    static int size() const;
+    static int size();
 
     /// Getter of rank of current processor
-    static int rank() const;
+    static int rank();
 
     /// Getter of ith cartesian coordinate of current processor
-    static int coord(int i) const;
+    static int coord(int i);
 
     /**
      * @brief Check whether the given position is a border to the
@@ -39,7 +39,7 @@ class Communication {
      * @param[in] border position where fluid cell exists
      * @param[out] whether the given position is border or not
      */
-    bool is_border(border_position position) const;
+    static bool is_border(border_position position);
 
     /**
      * @brief Initialize MPI.
@@ -68,7 +68,7 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return minimum value
      */
-    static double reduce_min(const double* buffer, int count);
+    static double reduce_min(const double *buffer, int count);
 
     /**
      * @brief Find the sum over all values in `buffer` over all processes.
@@ -77,9 +77,8 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return sum
      */
-    static double reduce_sum(const double* buffer, int count);
+    static double reduce_sum(const double *buffer, int count);
 };
-
 
 /// Print the arguments to stdout on only one MPI process.
 template <typename... T> void print(T... args) {

@@ -15,7 +15,7 @@ int Communication::rank() { return _rank; }
 
 int Communication::coord(int i) { return _coords.at(i); }
 
-bool Communication::is_border(border_position position) const {
+bool Communication::is_border(border_position position) {
     switch (position) {
     case border_position::TOP:
         if (coord(1) == 0) return false;
@@ -61,7 +61,9 @@ void Communication::init_parallel(int *argc, char ***argv) {
 
 void Communication::finalize() { MPI_Finalize(); }
 
-void Communication::communicate(Fields &field) {}
+void Communication::communicate(Fields &field) {
+    // TODO
+}
 
 double Communication::reduce_min(const double *buffer, int count) {
     double min;
