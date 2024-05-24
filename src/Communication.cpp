@@ -21,13 +21,13 @@ bool Communication::is_border(border_position position) {
         if (coord(1) == 0) return false;
         return true;
     case border_position::BOTTOM:
-        if (coord(1) == _dims[1]) return false;
+        if (coord(1) == _dims[1] - 1) return false;
         return true;
     case border_position::LEFT:
         if (coord(0) == 0) return false;
         return true;
     case border_position::RIGHT:
-        if (coord(0) == _dims[0]) return false;
+        if (coord(0) == _dims[0] - 1) return false;
         return true;
     }
 }
@@ -40,16 +40,13 @@ void Communication::init_parallel(int *argc, char ***argv) {
         throw std::logic_error("Only even number of threads allowed");
     }
 
-    int dims[2];
     if (_size == 1) {
-        dims[0] = 1;
-        dims[1] = 1;
+        _dims = {1, 1};
     } else {
-        dims[0] = _size / 2;
-        dims[1] = _size / 2;
+        _dims = {_size / 2, _size / 2};
     }
     const int periods[2]{false, false};
-    MPI_Cart_create(MPI_COMM_WORLD, 2, dims, periods, true, &_communicator);
+    MPI_Cart_create(MPI_COMM_WORLD, 2, _dims.data(), periods, true, &_communicator);
 
     MPI_Comm_rank(_communicator, &_rank);
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
