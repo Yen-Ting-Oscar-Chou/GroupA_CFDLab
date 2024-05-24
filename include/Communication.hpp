@@ -17,43 +17,82 @@ class Communication {
     static int _size;
     /// Rank of the current processor
     static int _rank;
+    /// Number of processes in each dimension
+    static std::array<int, 2> _dims;
     /// Cartesian coordinates of the current processor
     static std::array<int, 2> _coords;
 
   public:
-    static int size();
+    /// Getter of total number of processors
+    static int size() const;
 
-    static int rank();
+    /// Getter of rank of current processor
+    static int rank() const;
 
-    static int coord(int i);
+    /// Getter of ith cartesian coordinate of current processor
+    static int coord(int i) const;
 
+    /**
+     * @brief Check whether the given position is a border to the
+     * grid of a different processor or not.
+     *
+     * @param[in] border position where fluid cell exists
+     * @param[out] whether the given position is border or not
+     */
+    bool is_border(border_position position) const;
+
+    /**
+     * @brief Initialize MPI.
+     *
+     * @param argc number of command line arguments
+     * @param argv command line arguments
+     */
     static void init_parallel(int *argc, char ***argv);
 
+    /**
+     * @brief Finalize MPI.
+     */
     static void finalize();
 
+    /**
+     * @brief Communicate between MPI processes, synchronizing the borders of the fields.
+     *
+     * @param field field of the current process
+     */
     static void communicate(Fields &field);
 
-    template <typename Iterator> static double reduce_min(Iterator begin, Iterator end) {
-        std::size_t count = (end - begin) / sizeof(double) + 1;
-        double min;
-        MPI_Allreduce(begin, &min, count, MPI_DOUBLE, MPI_MIN, _communicator);
-    }
+    /**
+     * @brief Find the minimum value in `buffer` over all processes.
+     *
+     * @param buffer pointer to the buffer containing the values
+     * @param count how many elements the buffer contains
+     * @return minimum value
+     */
+    static double reduce_min(const double* buffer, int count);
 
-    template <typename Iterator> static double reduce_sum(Iterator begin, Iterator end) {
-        std::size_t count = (end - begin) / sizeof(double) + 1;
-        double min;
-        MPI_Allreduce(begin, &min, count, MPI_DOUBLE, MPI_SUM, _communicator);
-    }
+    /**
+     * @brief Find the sum over all values in `buffer` over all processes.
+     *
+     * @param buffer pointer to the buffer containing the values
+     * @param count how many elements the buffer contains
+     * @return sum
+     */
+    static double reduce_sum(const double* buffer, int count);
 };
 
+
+/// Print the arguments to stdout on only one MPI process.
 template <typename... T> void print(T... args) {
     if (Communication::rank() == 0) (std::cout << ... << args);
 }
 
+/// Print the arguments to stdout on all MPI processes.
 template <typename... T> void print_all(T... args) { (std::cout << ... << args); }
 
+/// Print the arguments to stderr on only one MPI process.
 template <typename... T> void eprint(T... args) {
     if (Communication::rank() == 0) (std::cerr << ... << args);
 }
 
+/// Print the arguments to stderr on all MPI processes.
 template <typename... T> void eprint_all(T... args) { (std::cerr << ... << args); }
