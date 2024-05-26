@@ -64,13 +64,33 @@ with the variables:
 - $\beta$: thermal expansion coefficient.
 
 Increase of the Rayleigh number causes greater instability, and convection cells appear when it reaches the critical number for the specific system.
+Simulation was run using different values of Rayleighs Number ranging from 8.96e4 to 2.72e16. We varied temperature values along with thermal diffusivity and kinematic viscosity to get a range of Rayleighs numbers. Correlation between Rayleighs Number and Percentage divergence of SOR solver is tabulated next.
+
+
 
 
 | Rayleigh number | maximum iterations in SOR |
 |-------------|---------------------------|
-|             |  %                        |
-|             |  %                        |
-|             |  %                        |
-|             |  %                        |
+|  8.96E+04   | 0.0035%                   |
+|  8.96E+05   | 0.0035%                   |
+|  9.71E+06   | 0.0035%                   |
+|  2.50E+07   |  0.0035%                  |
+|  6.78E+08   | 0.04%                     |
+|  2.72E+09   | 1.49%                     |
+|  2.72E+10   | 3.65%                     |
+|  2.72E+11   | 25.97%                    |
+|  2.72E+12   | 14.59%                    |
+|  2.72E+13   | 32.8%                     |
+|  2.72E+14   | 37.5%                     |
+|  2.72E+15   | 92.24%                    |
+|  2.72E+16   | 93.22%                    |
+
+From the literature, we know that flow is laminar at Ra below 10e7. This is also evident from our results as there is almost 100% convergence observed for this range.
+
+
+For Ra number in the range from 10e7 to 10e14, flow has mixed regions (laminar and turbulent) and hence we observe a wide range of different divergence percentage with increasing trend towards higher Ra numer.
+
+Above Ra 10e14, flow is categorized as turbulent and hence greater instabilities are observed and the SOR solver diverges for almost all the iterations.
+
 ![Rayleigh-Benard convection](RayleighBenard.png)
 
