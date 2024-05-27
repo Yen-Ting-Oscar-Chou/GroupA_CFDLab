@@ -83,6 +83,7 @@ void Fields::calculate_temperatures(Grid &grid) {
 }
 
 double Fields::calculate_dt(Grid &grid) {
+    // TODO: Synchronize dt
     double umax = 0.;
     double vmax = 0.;
 

@@ -12,11 +12,15 @@ struct Domain {
     int iminb{-1};
     /// Maximum x index including ghost cells
     int imaxb{-1};
+    /// Offset of i = 0 w.r.t. the global grid
+    int ioffset{-1};
 
     /// Minimum y index including ghost cells
     int jminb{-1};
     /// Maximum y index including ghost cells
     int jmaxb{-1};
+    /// Offset of j = 0 w.r.t. the global grid
+    int joffset{-1};
 
     /// Cell length
     double dx{-1.0};

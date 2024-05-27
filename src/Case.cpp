@@ -117,8 +117,15 @@ Case::Case(std::string file_name, int argn, char **args) {
     Domain domain;
     domain.dx = xlength / static_cast<double>(imax);
     domain.dy = ylength / static_cast<double>(jmax);
-    domain.domain_imax = imax;
-    domain.domain_jmax = jmax;
+    // TODO: Problem if imax % dim != 0
+    domain.domain_imax = imax / Communication::dim(0);
+    if (Communication::coord(0) == Communication::dim(0) - 1) {
+        domain.domain_imax += imax % Communication::dim(0);
+    }
+    domain.domain_jmax = jmax / Communication::dim(1);
+    if (Communication::coord(1) == Communication::dim(1) - 1) {
+        domain.domain_jmax += jmax % Communication::dim(1);
+    }
 
     build_domain(domain, imax, jmax);
 
@@ -250,6 +257,8 @@ void Case::simulate() {
                 }
             }
         }
+
+        // TODO: Get neighboring values (MPI)
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
@@ -422,6 +431,8 @@ void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
     domain.jminb = 0;
     domain.imaxb = imax_domain + 2;
     domain.jmaxb = jmax_domain + 2;
+    domain.ioffset = imax_domain * Communication::coord(0);
+    domain.joffset = jmax_domain * Communication::coord(1);
     domain.size_x = imax_domain;
     domain.size_y = jmax_domain;
 }

@@ -3,8 +3,8 @@
 #include <sstream>
 #include <vector>
 
-#include "Enums.hpp"
 #include "Communication.hpp"
+#include "Enums.hpp"
 #include "Grid.hpp"
 
 Grid::Grid(std::string geom_name, Domain &domain) {
@@ -29,15 +29,17 @@ void Grid::build_lid_driven_cavity() {
     for (int i = 0; i < _domain.domain_imax + 2; ++i) {
         for (int j = 0; j < _domain.domain_jmax + 2; ++j) {
             // Bottom, left and right walls: no-slip
-            if (i == 0 || j == 0 || i == _domain.domain_imax + 1) {
+            if (i + _domain.ioffset == 0 || j + _domain.joffset == 0 ||
+                (i == _domain.domain_imax + 1 && Communication::coord(0) == Communication::dim(0))) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::fixed_wall_id;
             }
             // Top wall: moving wall
-            else if (j == _domain.domain_jmax + 1) {
+            else if (j == _domain.domain_jmax + 1 && Communication::coord(1) == Communication::dim(1)) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::moving_wall_id;
             }
         }
     }
+
     assign_cell_types(geometry_data);
 }
 
@@ -46,12 +48,32 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
     int i = 0;
     int j = 0;
 
+    // Assign ghost cells
     for (int j_geom = _domain.jminb; j_geom < _domain.jmaxb; ++j_geom) {
-        { i = 0; }
+        i = 0;
         for (int i_geom = _domain.iminb; i_geom < _domain.imaxb; ++i_geom) {
+            bool is_neighboring_grid_cell = false;
+            // right neighboring grid
+            if (Communication::coord(0) == 0) {
+                is_neighboring_grid_cell = true;
+            }
+            // left neighboring grid
+            if (Communication::coord(0) == Communication::dim(0) - 1) {
+                is_neighboring_grid_cell = true;
+            }
+            // top neighboring grid
+            if (Communication::coord(1) == 0) {
+                is_neighboring_grid_cell = true;
+            }
+            // bottom neighboring grid
+            if (Communication::coord(1) == Communication::dim(1) - 1) {
+                is_neighboring_grid_cell = true;
+            }
+            if (is_neighboring_grid_cell) _neighboring_grid_cells.push_back(&_cells(i, j));
+
             if (geometry_data.at(i_geom).at(j_geom) == 0) {
                 _cells(i, j) = Cell(i, j, cell_type::FLUID);
-                _fluid_cells.push_back(&_cells(i, j));
+                if (!is_neighboring_grid_cell) _fluid_cells.push_back(&_cells(i, j));
             } else if (geometry_data.at(i_geom).at(j_geom) == 1) {
                 _cells(i, j) = Cell(i, j, cell_type::INFLOW, geometry_data.at(i_geom).at(j_geom));
                 _inflow_cells.push_back(&_cells(i, j));
@@ -237,10 +259,18 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // Fourth line : depth
     ss >> depth;
 
+    std::vector<std::vector<int>> whole_geometry_data{};
+
     // Following lines : data (origin of x-y coordinate system in bottom-left corner)
     for (int y = num_cells_in_y - 1; y > -1; --y) {
         for (int x = 0; x < num_cells_in_x; ++x) {
-            ss >> geometry_data.at(x).at(y);
+            ss >> whole_geometry_data.at(x).at(y);
+        }
+    }
+
+    for (int y = 0; y < _domain.jmaxb; y++) {
+        for (int x = 0; x < _domain.imaxb; x++) {
+            geometry_data.at(x).at(y) = whole_geometry_data.at(x + _domain.ioffset).at(y + _domain.joffset);
         }
     }
 
@@ -268,3 +298,4 @@ const std::vector<Cell *> &Grid::fixed_wall_cells() const { return _fixed_wall_c
 
 const std::vector<Cell *> &Grid::moving_wall_cells() const { return _moving_wall_cells; }
 
+const std::vector<Cell *> &Grid::neighboring_grid_cells() const { return _neighboring_grid_cells; }

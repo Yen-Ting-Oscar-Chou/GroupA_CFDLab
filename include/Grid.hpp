@@ -79,6 +79,13 @@ class Grid {
      */
     const std::vector<Cell *> &fixed_wall_cells() const;
 
+    /**
+     * @brief Access fixed wall cells
+     *
+     * @param[out] vector of fixed wall cells
+     */
+    const std::vector<Cell *> &neighboring_grid_cells() const;
+
   private:
     /**@brief Default lid driven cavity case generator
      *
@@ -104,6 +111,8 @@ class Grid {
     std::vector<Cell *> _fixed_wall_cells;
     /// Vector of pointers to all cells belonging to moving walls
     std::vector<Cell *> _moving_wall_cells;
+    /// Vector of pointers to all cells belonging to different processor's grid
+    std::vector<Cell *> _neighboring_grid_cells;
 
     /// Domain object holding geometrical information
     Domain _domain;
