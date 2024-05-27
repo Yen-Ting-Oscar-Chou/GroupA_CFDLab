@@ -29,6 +29,9 @@ class Communication {
     /// Getter of rank of current processor
     static int rank();
 
+    /// Getter of ith dimension of current processor
+    static int dim(int i);
+
     /// Getter of ith cartesian coordinate of current processor
     static int coord(int i);
 

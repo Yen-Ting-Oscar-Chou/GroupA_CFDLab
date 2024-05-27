@@ -13,6 +13,8 @@ int Communication::size() { return _size; }
 
 int Communication::rank() { return _rank; }
 
+int Communication::dim(int i) { return _dims.at(i); }
+
 int Communication::coord(int i) { return _coords.at(i); }
 
 bool Communication::is_border(border_position position) {
