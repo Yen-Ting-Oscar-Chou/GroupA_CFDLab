@@ -115,10 +115,3 @@ template <typename T> class Matrix {
     /// Data container
     std::vector<T> _container;
 };
-
-/// Collection struct of data to send over MPI
-struct Data {
-    int i, j;
-    double u, v, p, t, f, g;
-};
-

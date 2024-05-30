@@ -87,8 +87,8 @@ class Grid {
      */
     const std::vector<Cell *> &neighboring_grid_cells() const;
 
-    std::vector<Data> &neighbor_send(border_position direction);
-    std::vector<Data> &neighbor_recv(border_position direction);
+    std::vector<double> &neighbor_send(border_position direction);
+    std::vector<double> &neighbor_recv(border_position direction);
 
   private:
     /**@brief Default lid driven cavity case generator
@@ -118,13 +118,9 @@ class Grid {
     /// Vector of pointers to all cells belonging to different processor's grid
     std::vector<Cell *> _neighboring_grid_cells;
 
-    /**@brief Vectors of values to be shared between processors
-     *
-     * The values are stored contiguously in the vectors in the following order:
-     * `u, v, p, t, f, g`
-     */
-    std::vector<Data> _left_neighbor_send, _right_neighbor_send, _top_neighbor_send, _bottom_neighbor_send;
-    std::vector<Data> _left_neighbor_recv, _right_neighbor_recv, _top_neighbor_recv, _bottom_neighbor_recv;
+    /// Vectors of values to be shared between processors
+    std::vector<double> _left_neighbor_send, _right_neighbor_send, _top_neighbor_send, _bottom_neighbor_send;
+    std::vector<double> _left_neighbor_recv, _right_neighbor_recv, _top_neighbor_recv, _bottom_neighbor_recv;
 
     /// Domain object holding geometrical information
     Domain _domain;

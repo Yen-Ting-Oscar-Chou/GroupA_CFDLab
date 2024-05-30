@@ -5,9 +5,9 @@
 #include <iterator>
 #include <mpi.h>
 
+#include "Datastructures.hpp"
 #include "Enums.hpp"
 
-class Fields;
 class Grid;
 
 /**
@@ -26,10 +26,8 @@ class Communication {
     static std::array<int, 2> _dims;
     /// Cartesian coordinates of the current processor
     static std::array<int, 2> _coords;
-    /// MPI data struct type
-    static MPI_Datatype _datatype;
 
-    static void send_data(Fields &field, Grid &grid, border_position direction);
+    static void send_data(Grid &grid, border_position direction);
 
   public:
     /// Getter of total number of processors
@@ -71,7 +69,7 @@ class Communication {
      *
      * @param field field of the current process
      */
-    static void communicate(Fields &field, Grid &grid);
+    static void communicate(Grid &grid, Matrix<double> &matrix);
 
     /**
      * @brief Find the minimum value in `buffer` over all processes.
@@ -80,7 +78,11 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return minimum value
      */
-    static double reduce_min(const double *buffer, int count);
+    template <typename T> static T reduce_min(const double *buffer, int count) {
+        double min;
+        MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_MIN, _communicator);
+        return min;
+    }
 
     /**
      * @brief Find the sum over all values in `buffer` over all processes.
@@ -89,7 +91,11 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return sum
      */
-    static double reduce_sum(const double *buffer, int count);
+    template <typename T> static T reduce_sum(const T *buffer, int count) {
+        T min;
+        MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_SUM, _communicator);
+        return min;
+    }
 };
 
 /// Print the arguments to stdout on only one MPI process.
@@ -97,8 +103,20 @@ template <typename... T> void print(T... args) {
     if (Communication::rank() == 0) (std::cout << ... << args);
 }
 
+/// Print the arguments to stdout on only one MPI process.
+template <typename... T> void println(T... args) {
+    if (Communication::rank() == 0) (std::cout << ... << args);
+    std::cout << std::endl;
+}
+
 /// Print the arguments to stdout on all MPI processes.
 template <typename... T> void print_all(T... args) { (std::cout << ... << args); }
+
+/// Print the arguments to stdout on all MPI processes.
+template <typename... T> void println_all(T... args) {
+    (std::cout << ... << args);
+    std::cout << std::endl;
+}
 
 /// Print the arguments to stderr on only one MPI process.
 template <typename... T> void eprint(T... args) {

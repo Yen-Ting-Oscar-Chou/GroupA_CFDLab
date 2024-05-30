@@ -117,16 +117,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     Domain domain;
     domain.dx = xlength / static_cast<double>(imax);
     domain.dy = ylength / static_cast<double>(jmax);
-    // TODO: Problem if imax % dim != 0
-    domain.domain_imax = imax / Communication::dim(0);
-    if (Communication::coord(0) == Communication::dim(0) - 1) {
-        domain.domain_imax += imax % Communication::dim(0);
-    }
-    domain.domain_jmax = jmax / Communication::dim(1);
-    if (Communication::coord(1) == Communication::dim(1) - 1) {
-        domain.domain_jmax += jmax % Communication::dim(1);
-    }
-
+    domain.domain_imax = imax;
+    domain.domain_jmax = jmax;
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
@@ -140,9 +132,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
-    _pressure_solver = std::make_unique<SOR>(omg);
-    _max_iter = itermax;
-    _tolerance = eps;
+    _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {
@@ -258,8 +248,6 @@ void Case::simulate() {
             }
         }
 
-        Communication::communicate(_field, _grid);
-
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
         for (auto &boundary : _boundaries) {
@@ -270,21 +258,7 @@ void Case::simulate() {
         _field.calculate_rs(_grid);
 
         // Solve Poisson equation
-        bool reached_tolerance = false;
-        for (int i = 0; i < _max_iter; i++) {
-            auto res = _pressure_solver->solve(_field, _grid, _boundaries);
-
-            // Apply pressure boundary conditions
-            for (auto &boundary : _boundaries) {
-                boundary->applyPressure(_field);
-            }
-
-            // Stop if desired tolerance reached
-            if (res < _tolerance) {
-                reached_tolerance = true;
-                break;
-            }
-        }
+        bool reached_tolerance = _pressure_solver->solve(_field, _grid, _boundaries);
         if (!reached_tolerance) {
             num_max_iter++;
         }
@@ -292,7 +266,7 @@ void Case::simulate() {
         _field.calculate_velocities(_grid);
 
         if (t >= output_counter) {
-            output_vtk(timestep);
+            output_vtk(timestep, Communication::rank());
             print(100 * t / _t_end, "% done");
             if (variable) {
                 print(" (dt = ", dt, ")");
@@ -313,6 +287,8 @@ void Case::simulate() {
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
+    // TODO: Don't write ghost cells
+
     // Create a new structured grid
     vtkSmartPointer<vtkStructuredGrid> structuredGrid = vtkSmartPointer<vtkStructuredGrid>::New();
 
@@ -325,8 +301,8 @@ void Case::output_vtk(int timestep, int my_rank) {
     double x = _grid.domain().iminb * dx;
     double y = _grid.domain().jminb * dy;
 
-    { y += dy; }
-    { x += dx; }
+    y += dy;
+    x += dx;
 
     double z = 0;
     for (int col = 0; col < _grid.domain().size_y + 1; col++) {
@@ -427,12 +403,24 @@ void Case::output_vtk(int timestep, int my_rank) {
 }
 
 void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
-    domain.iminb = 0;
-    domain.jminb = 0;
-    domain.imaxb = imax_domain + 2;
-    domain.jmaxb = jmax_domain + 2;
-    domain.ioffset = imax_domain * Communication::coord(0);
-    domain.joffset = jmax_domain * Communication::coord(1);
-    domain.size_x = imax_domain;
-    domain.size_y = jmax_domain;
+    auto local_imax = imax_domain / Communication::dim(0);
+    if (Communication::coord(0) == Communication::dim(0) - 1) {
+        local_imax += imax_domain % Communication::dim(0);
+    }
+    auto local_jmax = jmax_domain / Communication::dim(1);
+    if (Communication::coord(1) == Communication::dim(1) - 1) {
+        local_jmax += jmax_domain % Communication::dim(1);
+    }
+
+    domain.iminb = imax_domain / Communication::dim(0) * Communication::coord(0);
+    domain.jminb = jmax_domain / Communication::dim(1) * Communication::coord(1);
+    domain.imaxb = domain.iminb + local_imax + 2;
+    domain.jmaxb = domain.jminb + local_jmax + 2;
+    domain.size_x = local_imax;
+    domain.size_y = local_jmax;
+
+    //println_all("rank ", Communication::rank(), ": imax_domain: ", imax_domain, ", jmax_domain: ", jmax_domain, "\n");
+    //println_all("rank ", Communication::rank(), ": iminb: ", domain.iminb, ", jminb: ", domain.jminb, "\n");
+    //println_all("rank ", Communication::rank(), ": imaxb: ", domain.imaxb, ", jmaxb: ", domain.jmaxb, "\n");
+    //println_all("rank ", Communication::rank(), ": size_x: ", domain.size_x, ", size_y: ", domain.size_y, "\n");
 }

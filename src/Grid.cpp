@@ -8,26 +8,25 @@
 #include "Grid.hpp"
 
 Grid::Grid(std::string geom_name, Domain &domain) {
-
     _domain = domain;
 
     _cells = Matrix<Cell>(_domain.size_x + 2, _domain.size_y + 2);
 
     if (Communication::coord(0) != 0) {
-        _left_neighbor_send = std::vector(size_y() + 2, Data{});
-        _left_neighbor_recv = std::vector(size_y() + 2, Data{});
+        _left_neighbor_send = std::vector(size_y() + 2, 0.);
+        _left_neighbor_recv = std::vector(size_y() + 2, 0.);
     }
     if (Communication::coord(0) != Communication::dim(0) - 1) {
-        _right_neighbor_send = std::vector(size_y() + 2, Data{});
-        _right_neighbor_recv = std::vector(size_y() + 2, Data{});
+        _right_neighbor_send = std::vector(size_y() + 2, 0.);
+        _right_neighbor_recv = std::vector(size_y() + 2, 0.);
     }
     if (Communication::coord(1) != 0) {
-        _bottom_neighbor_send = std::vector(size_x() + 2, Data{});
-        _bottom_neighbor_recv = std::vector(size_x() + 2, Data{});
+        _bottom_neighbor_send = std::vector(size_x() + 2, 0.);
+        _bottom_neighbor_recv = std::vector(size_x() + 2, 0.);
     }
     if (Communication::coord(1) != Communication::dim(1) - 1) {
-        _top_neighbor_send = std::vector(size_x() + 2, Data{});
-        _top_neighbor_recv = std::vector(size_x() + 2, Data{});
+        _top_neighbor_send = std::vector(size_x() + 2, 0.);
+        _top_neighbor_recv = std::vector(size_x() + 2, 0.);
     }
 
     if (geom_name.compare("NONE")) {
@@ -46,12 +45,11 @@ void Grid::build_lid_driven_cavity() {
     for (int i = 0; i < _domain.domain_imax + 2; ++i) {
         for (int j = 0; j < _domain.domain_jmax + 2; ++j) {
             // Bottom, left and right walls: no-slip
-            if (i + _domain.ioffset == 0 || j + _domain.joffset == 0 ||
-                (i == _domain.domain_imax + 1 && Communication::coord(0) == Communication::dim(0))) {
+            if (i == 0 || j == 0 || (i == _domain.domain_imax + 1)) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::fixed_wall_id;
             }
             // Top wall: moving wall
-            else if (j == _domain.domain_jmax + 1 && Communication::coord(1) == Communication::dim(1)) {
+            else if (j == _domain.domain_jmax + 1) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::moving_wall_id;
             }
         }
@@ -61,7 +59,6 @@ void Grid::build_lid_driven_cavity() {
 }
 
 void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
-
     int i = 0;
     int j = 0;
 
@@ -70,8 +67,7 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
         i = 0;
         for (int i_geom = _domain.iminb; i_geom < _domain.imaxb; ++i_geom) {
             bool is_neighboring_grid_cell = false;
-            if (i_geom == _domain.imaxb - 1 || i_geom == _domain.iminb || j_geom == _domain.jmaxb - 1 ||
-                j_geom == _domain.jminb) {
+            if (i == size_x() + 1 || i == 0 || j == size_y() + 1 || j == 0) {
                 is_neighboring_grid_cell = true;
                 _neighboring_grid_cells.push_back(&_cells(i, j));
             }
@@ -264,18 +260,10 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // Fourth line : depth
     ss >> depth;
 
-    std::vector<std::vector<int>> whole_geometry_data{};
-
     // Following lines : data (origin of x-y coordinate system in bottom-left corner)
     for (int y = num_cells_in_y - 1; y > -1; --y) {
         for (int x = 0; x < num_cells_in_x; ++x) {
-            ss >> whole_geometry_data.at(x).at(y);
-        }
-    }
-
-    for (int y = 0; y < _domain.jmaxb; y++) {
-        for (int x = 0; x < _domain.imaxb; x++) {
-            geometry_data.at(x).at(y) = whole_geometry_data.at(x + _domain.ioffset).at(y + _domain.joffset);
+            ss >> geometry_data.at(x).at(y);
         }
     }
 
@@ -305,7 +293,7 @@ const std::vector<Cell *> &Grid::moving_wall_cells() const { return _moving_wall
 
 const std::vector<Cell *> &Grid::neighboring_grid_cells() const { return _neighboring_grid_cells; }
 
-std::vector<Data> &Grid::neighbor_send(border_position direction) {
+std::vector<double> &Grid::neighbor_send(border_position direction) {
     switch (direction) {
     case border_position::TOP:
         return _top_neighbor_send;
@@ -318,7 +306,7 @@ std::vector<Data> &Grid::neighbor_send(border_position direction) {
     }
 }
 
-std::vector<Data> &Grid::neighbor_recv(border_position direction) {
+std::vector<double> &Grid::neighbor_recv(border_position direction) {
     switch (direction) {
     case border_position::TOP:
         return _top_neighbor_recv;

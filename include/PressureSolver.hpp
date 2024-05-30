@@ -22,7 +22,7 @@ class PressureSolver {
      * @param[in] grid to be used
      * @param[in] boundary to be used
      */
-    virtual double solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) = 0;
+    virtual bool solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) = 0;
 };
 
 /**
@@ -39,7 +39,7 @@ class SOR : public PressureSolver {
      *
      * @param[in] relaxation factor
      */
-    SOR(double omega);
+    SOR(double omega, int max_iter, double tolerance);
 
     virtual ~SOR() = default;
 
@@ -50,8 +50,12 @@ class SOR : public PressureSolver {
      * @param[in] grid to be used
      * @param[in] boundary to be used
      */
-    virtual double solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries);
+    virtual bool solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries);
 
   private:
     double _omega;
+    /// Maximum number of iterations for the solver
+    int _max_iter;
+    /// Solver convergence tolerance
+    double _tolerance;
 };

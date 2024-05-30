@@ -19,6 +19,9 @@ Fields::Fields(double nu, double alpha, double beta, double gx, double gy, doubl
 }
 
 void Fields::calculate_fluxes(Grid &grid) {
+    Communication::communicate(grid, _U);
+    Communication::communicate(grid, _V);
+
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
@@ -46,6 +49,9 @@ void Fields::calculate_fluxes(Grid &grid) {
 }
 
 void Fields::calculate_rs(Grid &grid) {
+    Communication::communicate(grid, _F);
+    Communication::communicate(grid, _G);
+
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
@@ -55,6 +61,8 @@ void Fields::calculate_rs(Grid &grid) {
 }
 
 void Fields::calculate_velocities(Grid &grid) {
+    Communication::communicate(grid, _P);
+
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
@@ -68,6 +76,8 @@ void Fields::calculate_velocities(Grid &grid) {
 }
 
 void Fields::calculate_temperatures(Grid &grid) {
+    Communication::communicate(grid, _T);
+
     auto T_old = _T;
 
     for (auto cell : grid.fluid_cells()) {
@@ -109,13 +119,13 @@ double Fields::calculate_dt(Grid &grid) {
     // energy transport
     double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
 
-    auto dt = std::min({dt_conv, dt_umax, dt_vmax});
+    double dt = std::min({dt_conv, dt_umax, dt_vmax});
     if (_energy_eq) {
         dt = std::min({dt, dt_temp});
     }
     dt = _tau * dt;
 
-    _dt = Communication::reduce_min(&dt, 1);
+    _dt = Communication::reduce_min<double>(&dt, 1);
     return _dt;
 }
 

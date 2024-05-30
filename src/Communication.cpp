@@ -2,7 +2,6 @@
 
 #include "Communication.hpp"
 #include "Datastructures.hpp"
-#include "Fields.hpp"
 #include "Grid.hpp"
 
 MPI_Comm Communication::_communicator;
@@ -58,70 +57,11 @@ void Communication::init_parallel(int *argc, char ***argv) {
     if (_size > 1) {
         print("Using ", _size, " MPI processes.\n");
     }
-
-    std::array<int, 8> blocks = {1, 1, 1, 1, 1, 1, 1, 1};
-    std::array<MPI_Aint, 8> displacements = {offsetof(Data, i), offsetof(Data, j), offsetof(Data, u),
-                                             offsetof(Data, v), offsetof(Data, p), offsetof(Data, t),
-                                             offsetof(Data, f), offsetof(Data, g)};
-    std::array<MPI_Datatype, 8> types = {MPI_INT,   MPI_INT,   MPI_FLOAT, MPI_FLOAT,
-                                         MPI_FLOAT, MPI_FLOAT, MPI_FLOAT, MPI_FLOAT};
-    MPI_Datatype tmp_type;
-    MPI_Type_create_struct(8, blocks.data(), displacements.data(), types.data(), &tmp_type);
-
-    MPI_Aint lb, extent;
-    MPI_Type_get_extent(tmp_type, &lb, &extent);
-    MPI_Type_create_resized(tmp_type, lb, extent, &_datatype);
-    MPI_Type_commit(&_datatype);
 }
 
 void Communication::finalize() { MPI_Finalize(); }
 
-void assign_data(Fields &field, Grid &grid, int idx, border_position direction, int i, int j) {
-    auto &neighbor = grid.neighbor_send(direction);
-    Data data{.i = i,
-              .j = j,
-              .u = field.u(i, j),
-              .v = field.v(i, j),
-              .p = field.p(i, j),
-              .t = field.t(i, j),
-              .f = field.f(i, j),
-              .g = field.g(i, j)};
-    neighbor.at(idx) = data;
-    idx++;
-}
-
-void write_recv_data(Fields &field, Grid &grid, border_position direction) {
-    int i, j;
-    for (const auto &datum : grid.neighbor_recv(direction)) {
-        switch (direction) {
-        case border_position::TOP:
-            i = datum.i;
-            j = grid.size_y() + 1;
-            break;
-        case border_position::BOTTOM:
-            i = datum.i;
-            j = 0;
-            break;
-        case border_position::LEFT:
-            i = 0;
-            j = datum.j;
-            break;
-        case border_position::RIGHT:
-            i = grid.size_x() + 1;
-            j = datum.j;
-            break;
-        }
-
-        field.u(i, j) = datum.u;
-        field.v(i, j) = datum.v;
-        field.p(i, j) = datum.p;
-        field.t(i, j) = datum.t;
-        field.f(i, j) = datum.f;
-        field.g(i, j) = datum.g;
-    }
-}
-
-void Communication::send_data(Fields &field, Grid &grid, border_position direction) {
+void Communication::send_data(Grid &grid, border_position direction) {
     int dim, shift;
     switch (direction) {
     case border_position::TOP:
@@ -153,19 +93,43 @@ void Communication::send_data(Fields &field, Grid &grid, border_position directi
     std::array<MPI_Request, 2> requests{};
     std::array<MPI_Status, 2> status{};
     if (source != MPI_PROC_NULL) {
-        MPI_Irecv(buffer.data(), buffer.size(), _datatype, source, source_tag, _communicator, &requests.at(counter++));
+        MPI_Irecv(buffer.data(), buffer.size(), MPI_DOUBLE, source, source_tag, _communicator, &requests.at(counter++));
     }
     if (dest != MPI_PROC_NULL) {
         auto &neighbor = grid.neighbor_send(direction);
-        MPI_Isend(neighbor.data(), neighbor.size(), _datatype, dest, dest_tag, _communicator, &requests.at(counter++));
+        MPI_Isend(neighbor.data(), neighbor.size(), MPI_DOUBLE, dest, dest_tag, _communicator, &requests.at(counter++));
     }
 
     MPI_Waitall(counter, requests.data(), status.data());
-
-    write_recv_data(field, grid, direction);
 }
 
-void Communication::communicate(Fields &field, Grid &grid) {
+void write_recv_data(Grid &grid, Matrix<double> &matrix) {
+    const auto &top_buffer = grid.neighbor_recv(border_position::TOP);
+    int j = grid.size_y() + 1;
+    for (int i = 0; i < grid.size_x() + 2; i++) {
+        matrix(i, j) = top_buffer.at(i);
+    }
+
+    const auto &bottom_buffer = grid.neighbor_recv(border_position::BOTTOM);
+    j = 0;
+    for (int i = 0; i < grid.size_x() + 2; i++) {
+        matrix(i, j) = bottom_buffer.at(i);
+    }
+
+    const auto &left_buffer = grid.neighbor_recv(border_position::LEFT);
+    int i = 0;
+    for (j = 0; j < grid.size_y() + 2; j++) {
+        matrix(i, j) = left_buffer.at(j);
+    }
+
+    const auto &right_buffer = grid.neighbor_recv(border_position::RIGHT);
+    i = grid.size_x() + 1;
+    for (j = 0; j < grid.size_y() + 2; j++) {
+        matrix(i, j) = right_buffer.at(j);
+    }
+}
+
+void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
     int left_idx = 0;
     int right_idx = 0;
     int bottom_idx = 0;
@@ -174,43 +138,42 @@ void Communication::communicate(Fields &field, Grid &grid) {
     for (auto cell : grid.neighboring_grid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
+        println_all("rank: ", rank(), ", i = ", i, ", j = ", j, ", idx = ", bottom_idx);
 
         // left boundary
         if (i == 0) {
-            assign_data(field, grid, left_idx, border_position::LEFT, i, j);
+            auto &neighbor = grid.neighbor_send(border_position::LEFT);
+            neighbor.at(left_idx) = matrix(i, j);
+            left_idx++;
         }
         // right boundary
         if (i == grid.size_x() + 1) {
-            assign_data(field, grid, right_idx, border_position::RIGHT, i, j);
+            auto &neighbor = grid.neighbor_send(border_position::RIGHT);
+            neighbor.at(right_idx) = matrix(i, j);
+            right_idx++;
         }
         // bottom boundary
         if (j == 0) {
-            assign_data(field, grid, bottom_idx, border_position::BOTTOM, i, j);
+            auto &neighbor = grid.neighbor_send(border_position::BOTTOM);
+            neighbor.at(bottom_idx) = matrix(i, j);
+            bottom_idx++;
         }
         // top boundary
         if (j == grid.size_y() + 1) {
-            assign_data(field, grid, top_idx, border_position::TOP, i, j);
+            auto &neighbor = grid.neighbor_send(border_position::TOP);
+            neighbor.at(top_idx) = matrix(i, j);
+            top_idx++;
         }
     }
 
     // Send to top, receive from bottom
-    send_data(field, grid, border_position::TOP);
+    send_data(grid, border_position::TOP);
     // Send to bottom, receive from top
-    send_data(field, grid, border_position::BOTTOM);
+    send_data(grid, border_position::BOTTOM);
     // Send to left, receive from right
-    send_data(field, grid, border_position::LEFT);
+    send_data(grid, border_position::LEFT);
     // Send to right, receive from left
-    send_data(field, grid, border_position::LEFT);
-}
+    send_data(grid, border_position::RIGHT);
 
-double Communication::reduce_min(const double *buffer, int count) {
-    double min;
-    MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_MIN, _communicator);
-    return min;
-}
-
-double Communication::reduce_sum(const double *buffer, int count) {
-    double min;
-    MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_SUM, _communicator);
-    return min;
+    write_recv_data(grid, matrix);
 }
