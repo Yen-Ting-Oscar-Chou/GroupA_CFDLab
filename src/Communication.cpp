@@ -158,33 +158,31 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
     int bottom_idx = 0;
     int top_idx = 0;
 
-    for (auto cell : grid.neighboring_grid_cells()) {
-        auto i = cell->i();
-        auto j = cell->j();
-
-        // left boundary
-        if (i == 0) {
-            auto &neighbor = grid.neighbor_send(border_position::LEFT);
-            neighbor.at(left_idx) = matrix(i, j);
-            left_idx++;
-        }
-        // right boundary
-        if (i == grid.size_x() + 1) {
-            auto &neighbor = grid.neighbor_send(border_position::RIGHT);
-            neighbor.at(right_idx) = matrix(i, j);
-            right_idx++;
-        }
-        // bottom boundary
-        if (j == 0) {
-            auto &neighbor = grid.neighbor_send(border_position::BOTTOM);
-            neighbor.at(bottom_idx) = matrix(i, j);
+    for (int i = 0; i < grid.size_x(); i++) {
+        if (is_border(border_position::BOTTOM)) {
+            auto &bottom_neighbor = grid.neighbor_send(border_position::BOTTOM);
+            bottom_neighbor.at(bottom_idx) = matrix(i + 1, 1);
             bottom_idx++;
         }
-        // top boundary
-        if (j == grid.size_y() + 1) {
-            auto &neighbor = grid.neighbor_send(border_position::TOP);
-            neighbor.at(top_idx) = matrix(i, j);
+
+        if (is_border(border_position::TOP)) {
+            auto &top_neighbor = grid.neighbor_send(border_position::TOP);
+            top_neighbor.at(top_idx) = matrix(i + 1, grid.size_y());
             top_idx++;
+        }
+    }
+
+    for (int j = 0; j < grid.size_x(); j++) {
+        if (is_border(border_position::LEFT)) {
+            auto &left_neighbor = grid.neighbor_send(border_position::LEFT);
+            left_neighbor.at(left_idx) = matrix(1, j + 1);
+            left_idx++;
+        }
+
+        if (is_border(border_position::RIGHT)) {
+            auto &right_neighbor = grid.neighbor_send(border_position::RIGHT);
+            right_neighbor.at(right_idx) = matrix(grid.size_x(), j + 1);
+            right_idx++;
         }
     }
 

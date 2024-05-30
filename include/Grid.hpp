@@ -80,13 +80,6 @@ class Grid {
      */
     const std::vector<Cell *> &fixed_wall_cells() const;
 
-    /**
-     * @brief Access fixed wall cells
-     *
-     * @param[out] vector of fixed wall cells
-     */
-    const std::vector<Cell *> &neighboring_grid_cells() const;
-
     std::vector<double> &neighbor_send(border_position direction);
     std::vector<double> &neighbor_recv(border_position direction);
 
@@ -115,8 +108,6 @@ class Grid {
     std::vector<Cell *> _fixed_wall_cells;
     /// Vector of pointers to all cells belonging to moving walls
     std::vector<Cell *> _moving_wall_cells;
-    /// Vector of pointers to all cells belonging to different processor's grid
-    std::vector<Cell *> _neighboring_grid_cells;
 
     /// Vectors of values to be shared between processors
     std::vector<double> _left_neighbor_send, _right_neighbor_send, _top_neighbor_send, _bottom_neighbor_send;
