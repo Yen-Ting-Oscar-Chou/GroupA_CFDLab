@@ -8,14 +8,14 @@
  *
  */
 struct Domain {
-    /// Minimum x index including ghost cells
+    /// Local minimum x index including ghost cells
     int iminb{-1};
-    /// Maximum x index including ghost cells
+    /// Local maximum x index including ghost cells
     int imaxb{-1};
 
-    /// Minimum y index including ghost cells
+    /// Local minimum y index including ghost cells
     int jminb{-1};
-    /// Maximum y index including ghost cells
+    /// Local maximum y index including ghost cells
     int jmaxb{-1};
 
     /// Cell length
@@ -23,9 +23,9 @@ struct Domain {
     /// Cell height
     double dy{-1.0};
 
-    /// Number of cells in x direction
+    /// Local number of cells in x direction
     int size_x{-1};
-    /// Number of cells in y direction
+    /// Local number of cells in y direction
     int size_y{-1};
 
     /// Number of cells in x direction, not-decomposed

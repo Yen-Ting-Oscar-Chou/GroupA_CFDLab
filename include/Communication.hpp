@@ -27,7 +27,7 @@ class Communication {
     /// Cartesian coordinates of the current processor
     static std::array<int, 2> _coords;
 
-    static void send_data(Grid &grid, border_position direction);
+    static void send_data(Grid &grid, border_position direction, std::array<MPI_Request, 8> &requests, int &counter);
 
   public:
     /// Getter of total number of processors
@@ -36,7 +36,7 @@ class Communication {
     /// Getter of rank of current processor
     static int rank();
 
-    /// Getter of ith dimension of current processor
+    /// Getter of number of processors in the ith dimension 
     static int dim(int i);
 
     /// Getter of ith cartesian coordinate of current processor

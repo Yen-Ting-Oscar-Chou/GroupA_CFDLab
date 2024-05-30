@@ -40,7 +40,6 @@ void Communication::init_parallel(int *argc, char ***argv) {
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
     // Division of processors in a cartesian grid
-    _dims = {0, 0};
     MPI_Dims_create(_size, 2, _dims.data());
 
     const int periods[2]{false, false};
@@ -55,7 +54,7 @@ void Communication::init_parallel(int *argc, char ***argv) {
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
 
     if (_size > 1) {
-        print("Using ", _size, " MPI processes.\n");
+        print("Using ", _size, " MPI processes with dimensions: (",_dims.at(0),", ",_dims.at(1),").\n");
     }
 
     println_all("Rank ", rank(), ": coordinates (", coord(0), ", ", coord(1), ")");
@@ -76,7 +75,7 @@ border_position invert_direction(border_position direction) {
     }
 }
 
-void Communication::send_data(Grid &grid, border_position direction) {
+void Communication::send_data(Grid &grid, border_position direction, std::array<MPI_Request, 8> &requests, int &counter) {
     int dim, shift;
     switch (direction) {
     case border_position::TOP:
@@ -100,22 +99,23 @@ void Communication::send_data(Grid &grid, border_position direction) {
     int dest;
     MPI_Cart_shift(_communicator, dim, shift, &source, &dest);
 
-    auto source_tag = Communication::rank() + source;
-    auto dest_tag = Communication::rank() + dest;
-
-    int counter = 0;
-    auto &buffer = grid.neighbor_recv(invert_direction(direction));
-    std::array<MPI_Request, 2> requests{};
-    std::array<MPI_Status, 2> status{};
+    auto source_tag = 10000 + _rank*100 + dim*10 + shift;
+    auto dest_tag = 10000 + dest*100 + dim*10 + shift;
+    /*if( Communication::rank() == 5){
+        println_all("Communicate:\nrank: ", Communication::rank(),", source: ",source,", dest: ",dest,
+        "\nsource_tag: ", source_tag, ", dest_tag: ",dest_tag,
+        "\ndim: ",dim,", shift: ",shift,"\n");
+    }*/
+    auto &recv_buffer = grid.neighbor_recv(invert_direction(direction));
+    auto &send_buffer = grid.neighbor_send(direction);
     if (source != MPI_PROC_NULL) {
-        MPI_Irecv(buffer.data(), buffer.size(), MPI_DOUBLE, source, source_tag, _communicator, &requests.at(counter++));
+        //if(_rank == 1) println_all("source tag: ",source_tag,", shift: ", shift,"\n");
+        MPI_Irecv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator, &requests.at(counter++));
     }
     if (dest != MPI_PROC_NULL) {
-        auto &neighbor = grid.neighbor_send(direction);
-        MPI_Isend(neighbor.data(), neighbor.size(), MPI_DOUBLE, dest, dest_tag, _communicator, &requests.at(counter++));
+        //if(_rank == 1) println_all("dest_tag: ",dest_tag,"\n");
+        MPI_Isend(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator, &requests.at(counter++));
     }
-
-    MPI_Waitall(counter, requests.data(), status.data());
 }
 
 void write_recv_data(Grid &grid, Matrix<double> &matrix) {
@@ -185,15 +185,19 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
             right_idx++;
         }
     }
-
+    std::array<MPI_Request, 8> requests{};
+    int counter = 0;
     // Send to top, receive from bottom
-    send_data(grid, border_position::TOP);
+    send_data(grid, border_position::TOP, requests, counter);
     // Send to bottom, receive from top
-    send_data(grid, border_position::BOTTOM);
+    send_data(grid, border_position::BOTTOM, requests, counter);
     // Send to left, receive from right
-    send_data(grid, border_position::LEFT);
+    send_data(grid, border_position::LEFT, requests, counter);
     // Send to right, receive from left
-    send_data(grid, border_position::RIGHT);
-
+    send_data(grid, border_position::RIGHT, requests, counter);
+    //Wait for all data to be sent and received
+    //println_all("waiting...\n");
+    MPI_Waitall(counter, requests.data(), MPI_STATUSES_IGNORE);
+    //println_all("All data received\n");
     write_recv_data(grid, matrix);
 }

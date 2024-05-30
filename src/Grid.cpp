@@ -52,6 +52,7 @@ void Grid::build_lid_driven_cavity() {
             else if (j == _domain.domain_jmax + 1) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::moving_wall_id;
             }
+
         }
     }
 
@@ -61,7 +62,6 @@ void Grid::build_lid_driven_cavity() {
 void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
     int i = 0;
     int j = 0;
-
     // Assign ghost cells
     for (int j_geom = _domain.jminb; j_geom < _domain.jmaxb; ++j_geom) {
         i = 0;
