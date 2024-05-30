@@ -12,21 +12,21 @@ Grid::Grid(std::string geom_name, Domain &domain) {
 
     _cells = Matrix<Cell>(_domain.size_x + 2, _domain.size_y + 2);
 
-    if (Communication::coord(0) != 0) {
-        _left_neighbor_send = std::vector(size_y() + 2, 0.);
-        _left_neighbor_recv = std::vector(size_y() + 2, 0.);
+    if (Communication::is_border(border_position::LEFT)) {
+        _left_neighbor_send = std::vector(size_y(), 0.);
+        _left_neighbor_recv = std::vector(size_y(), 0.);
     }
-    if (Communication::coord(0) != Communication::dim(0) - 1) {
-        _right_neighbor_send = std::vector(size_y() + 2, 0.);
-        _right_neighbor_recv = std::vector(size_y() + 2, 0.);
+    if (Communication::is_border(border_position::RIGHT)) {
+        _right_neighbor_send = std::vector(size_y(), 0.);
+        _right_neighbor_recv = std::vector(size_y(), 0.);
     }
-    if (Communication::coord(1) != 0) {
-        _bottom_neighbor_send = std::vector(size_x() + 2, 0.);
-        _bottom_neighbor_recv = std::vector(size_x() + 2, 0.);
+    if (Communication::is_border(border_position::BOTTOM)) {
+        _bottom_neighbor_send = std::vector(size_x(), 0.);
+        _bottom_neighbor_recv = std::vector(size_x(), 0.);
     }
-    if (Communication::coord(1) != Communication::dim(1) - 1) {
-        _top_neighbor_send = std::vector(size_x() + 2, 0.);
-        _top_neighbor_recv = std::vector(size_x() + 2, 0.);
+    if (Communication::is_border(border_position::TOP)) {
+        _top_neighbor_send = std::vector(size_x(), 0.);
+        _top_neighbor_recv = std::vector(size_x(), 0.);
     }
 
     if (geom_name.compare("NONE")) {
@@ -67,7 +67,10 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
         i = 0;
         for (int i_geom = _domain.iminb; i_geom < _domain.imaxb; ++i_geom) {
             bool is_neighboring_grid_cell = false;
-            if (i == size_x() + 1 || i == 0 || j == size_y() + 1 || j == 0) {
+            bool horizontal_border_not_edge = (i == size_x() + 1 || i == 0) && (j != size_y() + 1 && j != 0);
+            bool vertical_border_not_edge = (j == size_y() + 1 || j == 0) && (i != size_y() + 1 && i != 0);
+            if (horizontal_border_not_edge || vertical_border_not_edge) {
+                println("i = ", i, ", j = ", j);
                 is_neighboring_grid_cell = true;
                 _neighboring_grid_cells.push_back(&_cells(i, j));
             }

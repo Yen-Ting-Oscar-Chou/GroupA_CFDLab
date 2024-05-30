@@ -135,10 +135,13 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
     int bottom_idx = 0;
     int top_idx = 0;
 
+    println_all("rank: ", rank(), ", bottom neighbor size: ", grid.neighbor_send(border_position::BOTTOM).size());
+    println_all("rank: ", rank(), ", matrix cols: ", matrix.num_cols(), ", rows: ", matrix.num_rows());
+
     for (auto cell : grid.neighboring_grid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
-        println_all("rank: ", rank(), ", i = ", i, ", j = ", j, ", idx = ", bottom_idx);
+        //println_all("rank: ", rank(), ", i = ", i, ", j = ", j, ", idx = ", bottom_idx);
 
         // left boundary
         if (i == 0) {
