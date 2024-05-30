@@ -280,7 +280,8 @@ void Case::simulate() {
         timestep++;
     }
 
-    auto num_max_iter_glob = Communication::reduce_sum(&num_max_iter, 1);
+    auto num_max_iter_double = static_cast<double>(num_max_iter);
+    auto num_max_iter_glob = Communication::reduce_sum(&num_max_iter_double, 1);
 
     print("Done.\n\nSummary:\n");
     print("Number of iterations: ", timestep, "\n");

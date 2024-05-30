@@ -78,7 +78,7 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return minimum value
      */
-    template <typename T> static T reduce_min(const double *buffer, int count) {
+    static double reduce_min(const double *buffer, int count) {
         double min;
         MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_MIN, _communicator);
         return min;
@@ -91,8 +91,8 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return sum
      */
-    template <typename T> static T reduce_sum(const T *buffer, int count) {
-        T min;
+    static double reduce_sum(const double *buffer, int count) {
+        double min;
         MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_SUM, _communicator);
         return min;
     }

@@ -45,7 +45,7 @@ void Grid::build_lid_driven_cavity() {
     for (int i = 0; i < _domain.domain_imax + 2; ++i) {
         for (int j = 0; j < _domain.domain_jmax + 2; ++j) {
             // Bottom, left and right walls: no-slip
-            if (i == 0 || j == 0 || (i == _domain.domain_imax + 1)) {
+            if (i == 0 || j == 0 || i == _domain.domain_imax + 1) {
                 geometry_data.at(i).at(j) = LidDrivenCavity::fixed_wall_id;
             }
             // Top wall: moving wall

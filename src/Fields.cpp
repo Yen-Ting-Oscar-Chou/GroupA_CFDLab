@@ -125,7 +125,7 @@ double Fields::calculate_dt(Grid &grid) {
     }
     dt = _tau * dt;
 
-    _dt = Communication::reduce_min<double>(&dt, 1);
+    _dt = Communication::reduce_min(&dt, 1);
     return _dt;
 }
 
