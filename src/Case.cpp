@@ -280,13 +280,10 @@ void Case::simulate() {
         timestep++;
     }
 
-    auto num_max_iter_double = static_cast<double>(num_max_iter);
-    auto num_max_iter_glob = Communication::reduce_sum(&num_max_iter_double, 1);
-
     print("Done.\n\nSummary:\n");
     print("Number of iterations: ", timestep, "\n");
-    print("Number of non-convergent Poisson solutions: ", num_max_iter_glob, " (",
-          100. * static_cast<double>(num_max_iter_glob) / timestep, "%)");
+    print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
+          100. * static_cast<double>(num_max_iter) / timestep, "%)");
 }
 
 void Case::output_vtk(int timestep, int my_rank) {

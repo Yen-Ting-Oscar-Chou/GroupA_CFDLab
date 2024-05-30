@@ -38,7 +38,7 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 
         double r = Communication::reduce_sum(&rloc, 1);
         double n_cells_loc = grid.fluid_cells().size();
-        auto n_cells = Communication::reduce_sum(&n_cells_loc, 1);
+        double n_cells = Communication::reduce_sum(&n_cells_loc, 1);
         res = std::sqrt(r / n_cells);
 
         // Stop if desired tolerance reached
