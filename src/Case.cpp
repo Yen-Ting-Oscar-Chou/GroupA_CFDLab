@@ -258,7 +258,7 @@ void Case::simulate() {
             }
         }
 
-        // TODO: Get neighboring values (MPI)
+        Communication::communicate(_field, _grid);
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);

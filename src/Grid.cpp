@@ -13,6 +13,23 @@ Grid::Grid(std::string geom_name, Domain &domain) {
 
     _cells = Matrix<Cell>(_domain.size_x + 2, _domain.size_y + 2);
 
+    if (Communication::coord(0) != 0) {
+        _left_neighbor_send = std::vector(size_y() + 2, Data{});
+        _left_neighbor_recv = std::vector(size_y() + 2, Data{});
+    }
+    if (Communication::coord(0) != Communication::dim(0) - 1) {
+        _right_neighbor_send = std::vector(size_y() + 2, Data{});
+        _right_neighbor_recv = std::vector(size_y() + 2, Data{});
+    }
+    if (Communication::coord(1) != 0) {
+        _bottom_neighbor_send = std::vector(size_x() + 2, Data{});
+        _bottom_neighbor_recv = std::vector(size_x() + 2, Data{});
+    }
+    if (Communication::coord(1) != Communication::dim(1) - 1) {
+        _top_neighbor_send = std::vector(size_x() + 2, Data{});
+        _top_neighbor_recv = std::vector(size_x() + 2, Data{});
+    }
+
     if (geom_name.compare("NONE")) {
         std::vector<std::vector<int>> geometry_data(_domain.domain_imax + 2,
                                                     std::vector<int>(_domain.domain_jmax + 2, 0));
@@ -53,23 +70,11 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
         i = 0;
         for (int i_geom = _domain.iminb; i_geom < _domain.imaxb; ++i_geom) {
             bool is_neighboring_grid_cell = false;
-            // right neighboring grid
-            if (Communication::coord(0) == 0) {
+            if (i_geom == _domain.imaxb - 1 || i_geom == _domain.iminb || j_geom == _domain.jmaxb - 1 ||
+                j_geom == _domain.jminb) {
                 is_neighboring_grid_cell = true;
+                _neighboring_grid_cells.push_back(&_cells(i, j));
             }
-            // left neighboring grid
-            if (Communication::coord(0) == Communication::dim(0) - 1) {
-                is_neighboring_grid_cell = true;
-            }
-            // top neighboring grid
-            if (Communication::coord(1) == 0) {
-                is_neighboring_grid_cell = true;
-            }
-            // bottom neighboring grid
-            if (Communication::coord(1) == Communication::dim(1) - 1) {
-                is_neighboring_grid_cell = true;
-            }
-            if (is_neighboring_grid_cell) _neighboring_grid_cells.push_back(&_cells(i, j));
 
             if (geometry_data.at(i_geom).at(j_geom) == 0) {
                 _cells(i, j) = Cell(i, j, cell_type::FLUID);
@@ -299,3 +304,29 @@ const std::vector<Cell *> &Grid::fixed_wall_cells() const { return _fixed_wall_c
 const std::vector<Cell *> &Grid::moving_wall_cells() const { return _moving_wall_cells; }
 
 const std::vector<Cell *> &Grid::neighboring_grid_cells() const { return _neighboring_grid_cells; }
+
+std::vector<Data> &Grid::neighbor_send(border_position direction) {
+    switch (direction) {
+    case border_position::TOP:
+        return _top_neighbor_send;
+    case border_position::BOTTOM:
+        return _bottom_neighbor_send;
+    case border_position::LEFT:
+        return _left_neighbor_send;
+    case border_position::RIGHT:
+        return _right_neighbor_send;
+    }
+}
+
+std::vector<Data> &Grid::neighbor_recv(border_position direction) {
+    switch (direction) {
+    case border_position::TOP:
+        return _top_neighbor_recv;
+    case border_position::BOTTOM:
+        return _bottom_neighbor_recv;
+    case border_position::LEFT:
+        return _left_neighbor_recv;
+    case border_position::RIGHT:
+        return _right_neighbor_recv;
+    }
+}

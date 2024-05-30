@@ -1,9 +1,14 @@
+#pragma once
+
 #include <array>
 #include <iostream>
 #include <iterator>
 #include <mpi.h>
 
-#include "Fields.hpp"
+#include "Enums.hpp"
+
+class Fields;
+class Grid;
 
 /**
  * @brief Class to control MPI statically.
@@ -21,6 +26,10 @@ class Communication {
     static std::array<int, 2> _dims;
     /// Cartesian coordinates of the current processor
     static std::array<int, 2> _coords;
+    /// MPI data struct type
+    static MPI_Datatype _datatype;
+
+    static void send_data(Fields &field, Grid &grid, border_position direction);
 
   public:
     /// Getter of total number of processors
@@ -62,7 +71,7 @@ class Communication {
      *
      * @param field field of the current process
      */
-    static void communicate(Fields &field);
+    static void communicate(Fields &field, Grid &grid);
 
     /**
      * @brief Find the minimum value in `buffer` over all processes.

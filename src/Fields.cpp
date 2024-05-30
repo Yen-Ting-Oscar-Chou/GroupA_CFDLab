@@ -113,7 +113,9 @@ double Fields::calculate_dt(Grid &grid) {
     if (_energy_eq) {
         dt = std::min({dt, dt_temp});
     }
-    _dt = _tau * dt;
+    dt = _tau * dt;
+
+    _dt = Communication::reduce_min(&dt, 1);
     return _dt;
 }
 
