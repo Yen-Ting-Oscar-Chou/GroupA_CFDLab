@@ -21,16 +21,16 @@ int Communication::coord(int i) { return _coords.at(i); }
 bool Communication::is_border(border_position position) {
     switch (position) {
     case border_position::TOP:
-        if (coord(1) == 0) return false;
+        if (coord(1) == dim(1) - 1) return false;
         return true;
     case border_position::BOTTOM:
-        if (coord(1) == _dims[1] - 1) return false;
+        if (coord(1) == 0) return false;
         return true;
     case border_position::LEFT:
         if (coord(0) == 0) return false;
         return true;
     case border_position::RIGHT:
-        if (coord(0) == _dims[0] - 1) return false;
+        if (coord(0) == dim(0) - 1) return false;
         return true;
     }
 }
@@ -57,9 +57,24 @@ void Communication::init_parallel(int *argc, char ***argv) {
     if (_size > 1) {
         print("Using ", _size, " MPI processes.\n");
     }
+
+    println_all("Rank ", rank(), ": coordinates (", coord(0), ", ", coord(1), ")");
 }
 
 void Communication::finalize() { MPI_Finalize(); }
+
+border_position invert_direction(border_position direction) {
+    switch (direction) {
+    case border_position::TOP:
+        return border_position::BOTTOM;
+    case border_position::BOTTOM:
+        return border_position::TOP;
+    case border_position::LEFT:
+        return border_position::RIGHT;
+    case border_position::RIGHT:
+        return border_position::LEFT;
+    }
+}
 
 void Communication::send_data(Grid &grid, border_position direction) {
     int dim, shift;
@@ -89,7 +104,7 @@ void Communication::send_data(Grid &grid, border_position direction) {
     auto dest_tag = Communication::rank() + dest;
 
     int counter = 0;
-    auto &buffer = grid.neighbor_recv(direction);
+    auto &buffer = grid.neighbor_recv(invert_direction(direction));
     std::array<MPI_Request, 2> requests{};
     std::array<MPI_Status, 2> status{};
     if (source != MPI_PROC_NULL) {
@@ -104,28 +119,36 @@ void Communication::send_data(Grid &grid, border_position direction) {
 }
 
 void write_recv_data(Grid &grid, Matrix<double> &matrix) {
-    const auto &top_buffer = grid.neighbor_recv(border_position::TOP);
-    int j = grid.size_y() + 1;
-    for (int i = 0; i < grid.size_x() + 2; i++) {
-        matrix(i, j) = top_buffer.at(i);
+    if (Communication::is_border(border_position::TOP)) {
+        const auto &top_buffer = grid.neighbor_recv(border_position::TOP);
+        int j = grid.size_y() + 1;
+        for (int i = 0; i < grid.size_x(); i++) {
+            matrix(i + 1, j) = top_buffer.at(i);
+        }
     }
 
-    const auto &bottom_buffer = grid.neighbor_recv(border_position::BOTTOM);
-    j = 0;
-    for (int i = 0; i < grid.size_x() + 2; i++) {
-        matrix(i, j) = bottom_buffer.at(i);
+    if (Communication::is_border(border_position::BOTTOM)) {
+        const auto &bottom_buffer = grid.neighbor_recv(border_position::BOTTOM);
+        int j = 0;
+        for (int i = 0; i < grid.size_x(); i++) {
+            matrix(i + 1, j) = bottom_buffer.at(i);
+        }
     }
 
-    const auto &left_buffer = grid.neighbor_recv(border_position::LEFT);
-    int i = 0;
-    for (j = 0; j < grid.size_y() + 2; j++) {
-        matrix(i, j) = left_buffer.at(j);
+    if (Communication::is_border(border_position::LEFT)) {
+        const auto &left_buffer = grid.neighbor_recv(border_position::LEFT);
+        int i = 0;
+        for (int j = 0; j < grid.size_y(); j++) {
+            matrix(i, j + 1) = left_buffer.at(j);
+        }
     }
 
-    const auto &right_buffer = grid.neighbor_recv(border_position::RIGHT);
-    i = grid.size_x() + 1;
-    for (j = 0; j < grid.size_y() + 2; j++) {
-        matrix(i, j) = right_buffer.at(j);
+    if (Communication::is_border(border_position::RIGHT)) {
+        const auto &right_buffer = grid.neighbor_recv(border_position::RIGHT);
+        int i = grid.size_x() + 1;
+        for (int j = 0; j < grid.size_y(); j++) {
+            matrix(i, j + 1) = right_buffer.at(j);
+        }
     }
 }
 
@@ -135,13 +158,9 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
     int bottom_idx = 0;
     int top_idx = 0;
 
-    println_all("rank: ", rank(), ", bottom neighbor size: ", grid.neighbor_send(border_position::BOTTOM).size());
-    println_all("rank: ", rank(), ", matrix cols: ", matrix.num_cols(), ", rows: ", matrix.num_rows());
-
     for (auto cell : grid.neighboring_grid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
-        //println_all("rank: ", rank(), ", i = ", i, ", j = ", j, ", idx = ", bottom_idx);
 
         // left boundary
         if (i == 0) {

@@ -280,10 +280,12 @@ void Case::simulate() {
         timestep++;
     }
 
+    auto num_max_iter_glob = Communication::reduce_sum(&num_max_iter, 1);
+
     print("Done.\n\nSummary:\n");
     print("Number of iterations: ", timestep, "\n");
-    print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
-          100. * static_cast<double>(num_max_iter) / timestep, "%)");
+    print("Number of non-convergent Poisson solutions: ", num_max_iter_glob, " (",
+          100. * static_cast<double>(num_max_iter_glob) / timestep, "%)");
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
@@ -418,9 +420,4 @@ void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
     domain.jmaxb = domain.jminb + local_jmax + 2;
     domain.size_x = local_imax;
     domain.size_y = local_jmax;
-
-    //println_all("rank ", Communication::rank(), ": imax_domain: ", imax_domain, ", jmax_domain: ", jmax_domain, "\n");
-    //println_all("rank ", Communication::rank(), ": iminb: ", domain.iminb, ", jminb: ", domain.jminb, "\n");
-    //println_all("rank ", Communication::rank(), ": imaxb: ", domain.imaxb, ", jmaxb: ", domain.jmaxb, "\n");
-    //println_all("rank ", Communication::rank(), ": size_x: ", domain.size_x, ", size_y: ", domain.size_y, "\n");
 }

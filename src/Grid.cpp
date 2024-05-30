@@ -66,18 +66,19 @@ void Grid::assign_cell_types(std::vector<std::vector<int>> &geometry_data) {
     for (int j_geom = _domain.jminb; j_geom < _domain.jmaxb; ++j_geom) {
         i = 0;
         for (int i_geom = _domain.iminb; i_geom < _domain.imaxb; ++i_geom) {
-            bool is_neighboring_grid_cell = false;
-            bool horizontal_border_not_edge = (i == size_x() + 1 || i == 0) && (j != size_y() + 1 && j != 0);
-            bool vertical_border_not_edge = (j == size_y() + 1 || j == 0) && (i != size_y() + 1 && i != 0);
-            if (horizontal_border_not_edge || vertical_border_not_edge) {
-                println("i = ", i, ", j = ", j);
-                is_neighboring_grid_cell = true;
+            bool left_border = i == 0 && Communication::is_border(border_position::LEFT);
+            bool right_border = i == size_x() + 1 && Communication::is_border(border_position::RIGHT);
+            bool top_border = j == size_y() + 1 && Communication::is_border(border_position::TOP);
+            bool bottom_border = j == 0 && Communication::is_border(border_position::BOTTOM);
+
+            if (((left_border || right_border) && !(j == 0 || j == size_y() + 1)) ||
+                ((top_border || bottom_border) && !(i == 0 || i == size_x() + 1))) {
                 _neighboring_grid_cells.push_back(&_cells(i, j));
             }
 
             if (geometry_data.at(i_geom).at(j_geom) == 0) {
                 _cells(i, j) = Cell(i, j, cell_type::FLUID);
-                if (!is_neighboring_grid_cell) _fluid_cells.push_back(&_cells(i, j));
+                if (i != 0 && i != size_x() + 1 && j != 0 && j != size_y() + 1) _fluid_cells.push_back(&_cells(i, j));
             } else if (geometry_data.at(i_geom).at(j_geom) == 1) {
                 _cells(i, j) = Cell(i, j, cell_type::INFLOW, geometry_data.at(i_geom).at(j_geom));
                 _inflow_cells.push_back(&_cells(i, j));
