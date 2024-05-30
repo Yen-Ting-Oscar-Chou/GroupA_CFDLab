@@ -172,7 +172,7 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
         }
     }
 
-    for (int j = 0; j < grid.size_x(); j++) {
+    for (int j = 0; j < grid.size_y(); j++) {
         if (is_border(border_position::LEFT)) {
             auto &left_neighbor = grid.neighbor_send(border_position::LEFT);
             left_neighbor.at(left_idx) = matrix(1, j + 1);

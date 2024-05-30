@@ -418,8 +418,4 @@ void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
     domain.jmaxb = domain.jminb + local_jmax + 2;
     domain.size_x = local_imax;
     domain.size_y = local_jmax;
-    /*println_all("rank: ",Communication::rank()," iminb: ",domain.iminb,", jminb: ",domain.jminb,
-    ",\nimaxb: ",domain.imaxb,", jmaxb: ",domain.jmaxb,", size_x: ",domain.size_x,", size_y: ",domain.size_y
-    ,"\n");
-    */
 }

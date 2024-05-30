@@ -23,9 +23,9 @@ struct Domain {
     /// Cell height
     double dy{-1.0};
 
-    /// Local number of cells in x direction
+    /// Local number of cells in x direction, excluding ghost cells
     int size_x{-1};
-    /// Local number of cells in y direction
+    /// Local number of cells in y direction, excluding ghost cells
     int size_y{-1};
 
     /// Number of cells in x direction, not-decomposed
