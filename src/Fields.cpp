@@ -1,9 +1,9 @@
 
+#include "Fields.hpp"
+#include "Communication.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
-#include "Communication.hpp"
-#include "Fields.hpp"
 
 Fields::Fields(double nu, double alpha, double beta, double gx, double gy, double dt, double tau, int imax, int jmax,
                bool energy_eq, double UI, double VI, double PI, double TI)
@@ -19,9 +19,6 @@ Fields::Fields(double nu, double alpha, double beta, double gx, double gy, doubl
 }
 
 void Fields::calculate_fluxes(Grid &grid) {
-    Communication::communicate(grid, _U);
-    Communication::communicate(grid, _V);
-
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
@@ -46,12 +43,12 @@ void Fields::calculate_fluxes(Grid &grid) {
             _G(i, j) += _dt * _gy;
         }
     }
+
+    Communication::communicate(grid, _F);
+    Communication::communicate(grid, _G);
 }
 
 void Fields::calculate_rs(Grid &grid) {
-    Communication::communicate(grid, _F);
-    Communication::communicate(grid, _G);
-
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();
@@ -73,11 +70,12 @@ void Fields::calculate_velocities(Grid &grid) {
         if (std::isnan(_U(i, j))) throw std::runtime_error("Encountered NaN");
         if (std::isnan(_V(i, j))) throw std::runtime_error("Encountered NaN");
     }
+
+    Communication::communicate(grid, _U);
+    Communication::communicate(grid, _V);
 }
 
 void Fields::calculate_temperatures(Grid &grid) {
-    Communication::communicate(grid, _T);
-
     auto T_old = _T;
 
     for (auto cell : grid.fluid_cells()) {
@@ -90,6 +88,8 @@ void Fields::calculate_temperatures(Grid &grid) {
 
         _T(i, j) = T_old(i, j) + _dt * (convection_Tx + convection_Ty + diffusion);
     }
+
+    Communication::communicate(grid, _T);
 }
 
 double Fields::calculate_dt(Grid &grid) {
@@ -108,13 +108,15 @@ double Fields::calculate_dt(Grid &grid) {
         }
     }
 
+    auto one_over_vmax = Communication::reduce_min(std::array{1. / umax, 1. / vmax});
+
     // Time stepping constraints
     // convection
     auto dt_conv = 1 / (2 * _nu * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
     // maximum u
-    auto dt_umax = grid.dx() / umax;
+    auto dt_umax = grid.dx() * one_over_vmax.at(0);
     // maximum v
-    auto dt_vmax = grid.dy() / vmax;
+    auto dt_vmax = grid.dy() * one_over_vmax.at(1);
     // energy transport
     double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
 
@@ -124,7 +126,8 @@ double Fields::calculate_dt(Grid &grid) {
     }
     dt = _tau * dt;
 
-    _dt = Communication::reduce_min(&dt, 1);
+    auto dt_glob = Communication::reduce_min(std::array{dt});
+    _dt = dt_glob.at(0);
     return _dt;
 }
 

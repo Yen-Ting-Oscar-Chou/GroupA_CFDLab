@@ -13,7 +13,10 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 
     double res = 0.0;
     for (int n = 0; n < _max_iter; n++) {
-        Communication::communicate(grid, field.p_matrix());
+        // Apply pressure boundary conditions
+        for (auto &boundary : boundaries) {
+            boundary->applyPressure(field);
+        }
 
         for (auto currentCell : grid.fluid_cells()) {
             int i = currentCell->i();
@@ -23,10 +26,7 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
                             coeff * (Discretization::sor_helper(field.p_matrix(), i, j) - field.rs(i, j));
         }
 
-        // Apply pressure boundary conditions
-        for (auto &boundary : boundaries) {
-            boundary->applyPressure(field);
-        }
+        Communication::communicate(grid, field.p_matrix());
 
         double rloc = 0.0;
         for (auto currentCell : grid.fluid_cells()) {
@@ -36,10 +36,9 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             rloc += (val * val);
         }
 
-        double r = Communication::reduce_sum(&rloc, 1);
         double n_cells_loc = grid.fluid_cells().size();
-        double n_cells = Communication::reduce_sum(&n_cells_loc, 1);
-        res = std::sqrt(r / n_cells);
+        auto res_vals_glob = Communication::reduce_sum(std::array{rloc, n_cells_loc});
+        res = std::sqrt(res_vals_glob.at(0) / res_vals_glob.at(1));
 
         // Stop if desired tolerance reached
         if (res < _tolerance) {

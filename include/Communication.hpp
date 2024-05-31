@@ -36,7 +36,7 @@ class Communication {
     /// Getter of rank of current processor
     static int rank();
 
-    /// Getter of number of processors in the ith dimension 
+    /// Getter of number of processors in the ith dimension
     static int dim(int i);
 
     /// Getter of ith cartesian coordinate of current processor
@@ -78,10 +78,10 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return minimum value
      */
-    static double reduce_min(const double *buffer, int count) {
-        double min;
-        MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_MIN, _communicator);
-        return min;
+    template <std::size_t N> static std::array<double, N> reduce_min(std::array<double, N> buffer) {
+        std::array<double, N> recv_buffer = buffer;
+        MPI_Allreduce(buffer.data(), recv_buffer.data(), N, MPI_DOUBLE, MPI_MIN, _communicator);
+        return recv_buffer;
     }
 
     /**
@@ -91,10 +91,10 @@ class Communication {
      * @param count how many elements the buffer contains
      * @return sum
      */
-    static double reduce_sum(const double *buffer, int count) {
-        double min;
-        MPI_Allreduce(buffer, &min, count, MPI_DOUBLE, MPI_SUM, _communicator);
-        return min;
+    template <std::size_t N> static std::array<double, N> reduce_sum(std::array<double, N> buffer) {
+        std::array<double, N> recv_buffer = buffer;
+        MPI_Allreduce(buffer.data(), recv_buffer.data(), N, MPI_DOUBLE, MPI_SUM, _communicator);
+        return recv_buffer;
     }
 };
 
