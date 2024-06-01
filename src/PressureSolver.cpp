@@ -41,9 +41,7 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         res = std::sqrt(res_vals_glob.at(0) / res_vals_glob.at(1));
 
         // Stop if desired tolerance reached
-        if (res < _tolerance) {
-            break;
-        }
+        if (res < _tolerance) break;
     }
 
     return res < _tolerance;

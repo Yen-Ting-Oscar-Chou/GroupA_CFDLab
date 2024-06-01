@@ -38,6 +38,8 @@ Case::Case(std::string file_name, int argn, char **args) {
     double dt{};                       /* time step */
     int imax{};                        /* number of cells x-direction */
     int jmax{};                        /* number of cells y-direction */
+    int iproc{};                       /* number of processors x-direction */
+    int jproc{};                       /* number of processors y-direction */
     double gamma{};                    /* uppwind differencing factor */
     double omg{};                      /* relaxation factor */
     double tau{};                      /* safety factor for time step */
@@ -48,8 +50,6 @@ Case::Case(std::string file_name, int argn, char **args) {
     double beta{};                     /* thermal extension coefficient */
     int num_walls{};                   /* number of walls */
     std::map<int, double> wall_temp{}; /* wall temperatures */
-
-    print("Reading in file ", file_name, "...\n");
 
     if (file.is_open()) {
 
@@ -82,6 +82,8 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "itermax") file >> itermax;
                 if (var == "imax") file >> imax;
                 if (var == "jmax") file >> jmax;
+                if (var == "iproc") file >> iproc;
+                if (var == "jproc") file >> jproc;
                 if (var == "geo_file") file >> _geom_name;
                 if (var == "num_walls") file >> num_walls;
                 if (var == "energy_eq") {
@@ -101,6 +103,10 @@ Case::Case(std::string file_name, int argn, char **args) {
         }
     }
     file.close();
+
+    Communication::init_parallel(&argn, &args, iproc, jproc);
+
+    print("Using configuration file ", file_name, "...\n");
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
@@ -233,35 +239,30 @@ void Case::simulate() {
         // If user chose 0, use dynamic time stepping
         if (variable) dt = _field.calculate_dt(_grid);
 
-        // Set velocity boundary conditions
-        for (auto &boundary : _boundaries) {
+        // Set boundary conditions
+        for (auto &boundary : _boundaries)
             boundary->applyVelocity(_field);
-        }
 
         // Calculate temperatures
         if (_field.energy_eq()) {
-            _field.calculate_temperatures(_grid);
-            for (auto &boundary : _boundaries) {
+            for (auto &boundary : _boundaries)
                 if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(&*boundary)) {
                     temperature_boundary->applyTemperature(_field);
-                }
-            }
+                };
+            _field.calculate_temperatures(_grid);
         }
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
-        for (auto &boundary : _boundaries) {
+        for (auto &boundary : _boundaries)
             boundary->applyFlux(_field);
-        }
 
         // Calculate RHS of pressure equation
         _field.calculate_rs(_grid);
 
         // Solve Poisson equation
         bool reached_tolerance = _pressure_solver->solve(_field, _grid, _boundaries);
-        if (!reached_tolerance) {
-            num_max_iter++;
-        }
+        if (!reached_tolerance) num_max_iter++;
 
         _field.calculate_velocities(_grid);
 
@@ -284,6 +285,8 @@ void Case::simulate() {
     print("Number of iterations: ", timestep, "\n");
     print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
           100. * static_cast<double>(num_max_iter) / timestep, "%)");
+
+    Communication::finalize();
 }
 
 void Case::output_vtk(int timestep, int my_rank) {

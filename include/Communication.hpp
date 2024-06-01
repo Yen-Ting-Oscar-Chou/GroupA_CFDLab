@@ -57,7 +57,7 @@ class Communication {
      * @param argc number of command line arguments
      * @param argv command line arguments
      */
-    static void init_parallel(int *argc, char ***argv);
+    static void init_parallel(int *argc, char ***argv, int iproc, int jproc);
 
     /**
      * @brief Finalize MPI.
