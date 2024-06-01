@@ -38,6 +38,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     double dt{};                       /* time step */
     int imax{};                        /* number of cells x-direction */
     int jmax{};                        /* number of cells y-direction */
+    bool mpi{};                        /* whether to use MPI */
     int iproc{};                       /* number of processors x-direction */
     int jproc{};                       /* number of processors y-direction */
     double gamma{};                    /* uppwind differencing factor */
@@ -82,6 +83,15 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "itermax") file >> itermax;
                 if (var == "imax") file >> imax;
                 if (var == "jmax") file >> jmax;
+                if (var == "mpi") {
+                    std::string temp{};
+                    file >> temp;
+                    if (temp == "on" || temp == "true") {
+                        mpi = true;
+                    } else {
+                        mpi = false;
+                    }
+                }
                 if (var == "iproc") file >> iproc;
                 if (var == "jproc") file >> jproc;
                 if (var == "geo_file") file >> _geom_name;
@@ -104,9 +114,18 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
     file.close();
 
-    Communication::init_parallel(&argn, &args, iproc, jproc);
+    if (mpi) {
+        Communication::init_parallel(&argn, &args, iproc, jproc);
+    } else {
+        Communication::init_serial();
+    }
 
     print("Using configuration file ", file_name, "...\n");
+
+    if (Communication::size() > 1) {
+        print("Using ", Communication::size(), " MPI processes with dimensions (", Communication::dim(0), ", ",
+              Communication::dim(1), ").\n");
+    }
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
@@ -286,7 +305,7 @@ void Case::simulate() {
     print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
           100. * static_cast<double>(num_max_iter) / timestep, "%)");
 
-    Communication::finalize();
+    if (Communication::size() > 1) Communication::finalize();
 }
 
 void Case::output_vtk(int timestep, int my_rank) {

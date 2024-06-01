@@ -52,6 +52,11 @@ class Communication {
     static bool is_border(border_position position);
 
     /**
+     * @brief Initialize without MPI.
+     */
+    static void init_serial();
+
+    /**
      * @brief Initialize MPI.
      *
      * @param argc number of command line arguments
@@ -79,6 +84,8 @@ class Communication {
      * @return minimum value
      */
     template <std::size_t N> static std::array<double, N> reduce_min(std::array<double, N> buffer) {
+        if (Communication::size() <= 1) return buffer;
+
         std::array<double, N> recv_buffer = buffer;
         MPI_Allreduce(buffer.data(), recv_buffer.data(), N, MPI_DOUBLE, MPI_MIN, _communicator);
         return recv_buffer;
@@ -92,6 +99,8 @@ class Communication {
      * @return sum
      */
     template <std::size_t N> static std::array<double, N> reduce_sum(std::array<double, N> buffer) {
+        if (Communication::size() <= 1) return buffer;
+
         std::array<double, N> recv_buffer = buffer;
         MPI_Allreduce(buffer.data(), recv_buffer.data(), N, MPI_DOUBLE, MPI_SUM, _communicator);
         return recv_buffer;

@@ -11,8 +11,12 @@ imax         50
 jmax         50
 
 #--------------------------------------------
-#            number of processors
+#            mpi
+# mpi: whether to use MPI for multiprocessing
+# iproc: number of processors x-direction
+# jproc: number of processors y-direction
 #--------------------------------------------
+mpi          true
 iproc        2
 jproc        2
 

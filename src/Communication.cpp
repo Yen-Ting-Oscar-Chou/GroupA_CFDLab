@@ -35,6 +35,13 @@ bool Communication::is_border(border_position position) {
     }
 }
 
+void Communication::init_serial() {
+    _size = 1;
+    _dims = {1, 1};
+    _rank = 0;
+    _coords = {0, 0};
+}
+
 void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc) {
     MPI_Init(argc, argv);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
@@ -48,8 +55,7 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
         print("Warning: No number of processors per dimension specified. Using default values.");
         MPI_Dims_create(_size, 2, _dims.data());
     } else {
-        _dims.at(0) = iproc;
-        _dims.at(1) = jproc;
+        _dims = {iproc, jproc};
     }
 
     const int periods[2]{false, false};
@@ -62,10 +68,6 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
 
     MPI_Comm_rank(_communicator, &_rank);
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
-
-    if (_size > 1) {
-        print("Using ", _size, " MPI processes with dimensions: (", _dims.at(0), ", ", _dims.at(1), ").\n");
-    }
 }
 
 void Communication::finalize() { MPI_Finalize(); }
@@ -164,6 +166,8 @@ void write_recv_data(Grid &grid, Matrix<double> &matrix) {
 }
 
 void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
+    if (Communication::size() <= 1) return;
+
     int left_idx = 0;
     int right_idx = 0;
     int bottom_idx = 0;
