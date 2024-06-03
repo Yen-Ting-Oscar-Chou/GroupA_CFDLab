@@ -46,13 +46,12 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
     MPI_Init(argc, argv);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
-    if (iproc * jproc != _size) {
+    if (iproc != 0 && jproc != 0 && iproc * jproc != _size) {
         throw std::logic_error("grid division of processors inconsistent with processor count");
     }
 
     // Division of processors in a cartesian grid
     if (iproc == 0 || jproc == 0) {
-        print("Warning: No number of processors per dimension specified. Using default values.");
         MPI_Dims_create(_size, 2, _dims.data());
     } else {
         _dims = {iproc, jproc};
@@ -68,6 +67,10 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
 
     MPI_Comm_rank(_communicator, &_rank);
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
+
+    if (iproc == 0 || jproc == 0) {
+        println("Warning: No number of processors per dimension specified. Using default values.");
+    }
 }
 
 void Communication::finalize() { MPI_Finalize(); }

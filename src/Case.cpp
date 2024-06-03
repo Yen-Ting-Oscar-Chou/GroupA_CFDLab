@@ -120,19 +120,19 @@ Case::Case(std::string file_name, int argn, char **args) {
         Communication::init_serial();
     }
 
-    print("Using configuration file ", file_name, "...\n");
+    println("Using configuration file ", file_name, "...");
 
     if (Communication::size() > 1) {
-        print("Using ", Communication::size(), " MPI processes with dimensions (", Communication::dim(0), ", ",
-              Communication::dim(1), ").\n");
+        println("Using ", Communication::size(), " MPI processes with dimensions (", Communication::dim(0), ", ",
+              Communication::dim(1), ").");
     }
 
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
-        print("No geometry file specified. Using lid-driven cavity.\n");
+        println("No geometry file specified. Using lid-driven cavity.");
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
     } else {
-        print("Reading geometry file ", _geom_name, "...\n");
+        println("Reading geometry file ", _geom_name, "...");
     }
 
     // Set file names for geometry file and output directory
@@ -151,9 +151,9 @@ Case::Case(std::string file_name, int argn, char **args) {
                     PI, TI);
 
     if (dt == 0.) {
-        print("Using variable time stepping.\n");
+        println("Using variable time stepping.");
     } else {
-        print("Using time step ", dt, ".\n");
+        println("Using time step ", dt, ".");
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
@@ -216,8 +216,8 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        eprint("Output directory ", folder, " could not be created.\n");
-        eprint("Make sure that you have write permissions to the corresponding location\n");
+        eprintln("Output directory ", folder, " could not be created.");
+        eprintln("Make sure that you have write permissions to the corresponding location");
     }
 }
 
@@ -251,7 +251,7 @@ void Case::simulate() {
     double output_counter = _output_freq;
     int num_max_iter = 0;
 
-    print("Progress: \n");
+    println("Progress:");
 
     while (t < _t_end) {
         // Variable time step
@@ -291,7 +291,7 @@ void Case::simulate() {
             if (variable) {
                 print(" (dt = ", dt, ")");
             }
-            print("\n");
+            println();
             output_counter += _output_freq;
         }
 
@@ -300,9 +300,9 @@ void Case::simulate() {
         timestep++;
     }
 
-    print("Done.\n\nSummary:\n");
-    print("Number of iterations: ", timestep, "\n");
-    print("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
+    println("Done.\n\nSummary:");
+    println("Number of iterations: ", timestep);
+    println("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
           100. * static_cast<double>(num_max_iter) / timestep, "%)");
 
     if (Communication::size() > 1) Communication::finalize();

@@ -114,8 +114,10 @@ template <typename... T> void print(T... args) {
 
 /// Print the arguments to stdout on only one MPI process.
 template <typename... T> void println(T... args) {
-    if (Communication::rank() == 0) (std::cout << ... << args);
-    std::cout << std::endl;
+    if (Communication::rank() == 0) {
+        (std::cout << ... << args);
+        std::cout << std::endl;
+    }
 }
 
 /// Print the arguments to stdout on all MPI processes.
@@ -130,6 +132,14 @@ template <typename... T> void println_all(T... args) {
 /// Print the arguments to stderr on only one MPI process.
 template <typename... T> void eprint(T... args) {
     if (Communication::rank() == 0) (std::cerr << ... << args);
+}
+
+/// Print the arguments to stderr on only one MPI process.
+template <typename... T> void eprintln(T... args) {
+    if (Communication::rank() == 0) {
+        (std::cerr << ... << args);
+        std::cerr << std::endl;
+    }
 }
 
 /// Print the arguments to stderr on all MPI processes.
