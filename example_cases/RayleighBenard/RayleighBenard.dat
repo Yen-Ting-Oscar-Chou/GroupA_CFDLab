@@ -16,6 +16,16 @@ imax         40
 jmax         18
 
 #--------------------------------------------
+#            mpi
+# mpi: whether to use MPI for multiprocessing
+# iproc: number of processors x-direction
+# jproc: number of processors y-direction
+#--------------------------------------------
+#mpi          true
+#iproc        2
+#jproc        3
+
+#--------------------------------------------
 #               time steps
 # dt: time step size
 # t_end: final time

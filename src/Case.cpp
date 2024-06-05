@@ -124,7 +124,7 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     if (Communication::size() > 1) {
         println("Using ", Communication::size(), " MPI processes with dimensions (", Communication::dim(0), ", ",
-              Communication::dim(1), ").");
+                Communication::dim(1), ").");
     }
 
     std::map<int, double> wall_vel;
@@ -298,12 +298,18 @@ void Case::simulate() {
         // Update time
         t += dt;
         timestep++;
+
+        //if (Communication::rank() == 2) {
+        //    println_all("Rank 2: p = ", _field.p(0, _grid.size_y() + 1));
+        //} else if (Communication::rank() == 1) {
+        //    println_all("Rank 1: p = ", _field.p(_grid.size_x(), 1));
+        //}
     }
 
     println("Done.\n\nSummary:");
     println("Number of iterations: ", timestep);
     println("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
-          100. * static_cast<double>(num_max_iter) / timestep, "%)");
+            100. * static_cast<double>(num_max_iter) / timestep, "%)");
 
     if (Communication::size() > 1) Communication::finalize();
 }

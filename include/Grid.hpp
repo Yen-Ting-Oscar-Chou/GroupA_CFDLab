@@ -82,6 +82,8 @@ class Grid {
 
     std::vector<double> &neighbor_send(border_position direction);
     std::vector<double> &neighbor_recv(border_position direction);
+    double &neighbor_corner_send(border_position direction1, border_position direction2);
+    double &neighbor_corner_recv(border_position direction1, border_position direction2);
 
   private:
     /**@brief Default lid driven cavity case generator
@@ -112,6 +114,8 @@ class Grid {
     /// Vectors of values to be shared between processors
     std::vector<double> _left_neighbor_send, _right_neighbor_send, _top_neighbor_send, _bottom_neighbor_send;
     std::vector<double> _left_neighbor_recv, _right_neighbor_recv, _top_neighbor_recv, _bottom_neighbor_recv;
+    double _top_left_send, _top_right_send, _bottom_left_send, _bottom_right_send;
+    double _top_left_recv, _top_right_recv, _bottom_left_recv, _bottom_right_recv;
 
     /// Domain object holding geometrical information
     Domain _domain;

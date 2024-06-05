@@ -58,8 +58,6 @@ void Fields::calculate_rs(Grid &grid) {
 }
 
 void Fields::calculate_velocities(Grid &grid) {
-    Communication::communicate(grid, _P);
-
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
         auto j = cell->j();

@@ -18,6 +18,8 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             boundary->applyPressure(field);
         }
 
+        Communication::communicate(grid, field.p_matrix());
+
         for (auto currentCell : grid.fluid_cells()) {
             int i = currentCell->i();
             int j = currentCell->j();
@@ -25,8 +27,6 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             field.p(i, j) = (1.0 - _omega) * field.p(i, j) +
                             coeff * (Discretization::sor_helper(field.p_matrix(), i, j) - field.rs(i, j));
         }
-
-        Communication::communicate(grid, field.p_matrix());
 
         double rloc = 0.0;
         for (auto currentCell : grid.fluid_cells()) {
@@ -43,6 +43,8 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         // Stop if desired tolerance reached
         if (res < _tolerance) break;
     }
+
+    Communication::communicate(grid, field.p_matrix());
 
     return res < _tolerance;
 }
