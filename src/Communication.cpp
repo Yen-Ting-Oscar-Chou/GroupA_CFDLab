@@ -112,23 +112,15 @@ void Communication::send_data_side(Grid &grid, border_position direction) {
     int dest;
     MPI_Cart_shift(_communicator, dim, shift, &source, &dest);
 
-    // auto source_tag = 10000 + _rank * 100 + dim * 10 + shift;
-    // auto dest_tag = 10000 + dest * 100 + dim * 10 + shift;
-    int source_tag = 0;
-    int dest_tag = 0;
 
     auto &recv_buffer = grid.neighbor_recv(invert_direction(direction));
     auto &send_buffer = grid.neighbor_send(direction);
     if (source != MPI_PROC_NULL) {
-        // MPI_Irecv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator,
-        //           &requests.at(counter++));
-        MPI_Recv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator,
+        MPI_Recv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, 0, _communicator,
                  MPI_STATUS_IGNORE);
     }
     if (dest != MPI_PROC_NULL) {
-        // MPI_Isend(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator,
-        //           &requests.at(counter++));
-        MPI_Send(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator);
+        MPI_Send(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, 0, _communicator);
     }
 }
 
@@ -169,21 +161,15 @@ void Communication::send_data_corner(Grid &grid, border_position direction1, bor
         auto &recv_buffer = grid.neighbor_corner_recv(invert_direction(direction1), invert_direction(direction2));
         int source_rank;
         MPI_Cart_rank(_communicator, source->data(), &source_rank);
-        // auto source_tag = 20000 + 100 * rank() + source_rank;
-        int source_tag = 0;
 
-        // MPI_Irecv(&recv_buffer, 1, MPI_DOUBLE, source_rank, source_tag, _communicator, &requests.at(counter++));
-        MPI_Recv(&recv_buffer, 1, MPI_DOUBLE, source_rank, source_tag, _communicator, MPI_STATUS_IGNORE);
+        MPI_Recv(&recv_buffer, 1, MPI_DOUBLE, source_rank, 0, _communicator, MPI_STATUS_IGNORE);
     }
     if (dest.has_value()) {
         auto &send_buffer = grid.neighbor_corner_send(direction1, direction2);
         int dest_rank;
         MPI_Cart_rank(_communicator, dest->data(), &dest_rank);
-        // auto dest_tag = 20000 + 100 * dest_rank + rank();
-        int dest_tag = 0;
 
-        // MPI_Isend(&send_buffer, 1, MPI_DOUBLE, dest_rank, dest_tag, _communicator, &requests.at(counter++));
-        MPI_Send(&send_buffer, 1, MPI_DOUBLE, dest_rank, dest_tag, _communicator);
+        MPI_Send(&send_buffer, 1, MPI_DOUBLE, dest_rank, 0, _communicator);
     }
 }
 
