@@ -16,6 +16,7 @@ class Grid;
  */
 class Communication {
   private:
+    static bool _use_mpi;
     /// Cartesian grid communicator
     static MPI_Comm _communicator;
     /// Total number of processors
@@ -42,6 +43,9 @@ class Communication {
 
     /// Getter of ith cartesian coordinate of current processor
     static int coord(int i);
+
+    /// Whether to use MPI
+    static bool use_mpi();
 
     /**
      * @brief Check whether the given position is a border to the

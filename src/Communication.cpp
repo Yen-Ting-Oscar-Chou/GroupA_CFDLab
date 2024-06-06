@@ -4,6 +4,7 @@
 #include "Datastructures.hpp"
 #include "Grid.hpp"
 
+bool Communication::_use_mpi;
 MPI_Comm Communication::_communicator;
 int Communication::_size;
 int Communication::_rank;
@@ -17,6 +18,8 @@ int Communication::rank() { return _rank; }
 int Communication::dim(int i) { return _dims.at(i); }
 
 int Communication::coord(int i) { return _coords.at(i); }
+
+bool Communication::use_mpi() { return _use_mpi; }
 
 bool Communication::is_border(border_position position) {
     switch (position) {
@@ -36,6 +39,7 @@ bool Communication::is_border(border_position position) {
 }
 
 void Communication::init_serial() {
+    _use_mpi = false;
     _size = 1;
     _dims = {1, 1};
     _rank = 0;
@@ -43,6 +47,8 @@ void Communication::init_serial() {
 }
 
 void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc) {
+    _use_mpi = true;
+
     MPI_Init(argc, argv);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
@@ -112,12 +118,10 @@ void Communication::send_data_side(Grid &grid, border_position direction) {
     int dest;
     MPI_Cart_shift(_communicator, dim, shift, &source, &dest);
 
-
     auto &recv_buffer = grid.neighbor_recv(invert_direction(direction));
     auto &send_buffer = grid.neighbor_send(direction);
     if (source != MPI_PROC_NULL) {
-        MPI_Recv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, 0, _communicator,
-                 MPI_STATUS_IGNORE);
+        MPI_Recv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, 0, _communicator, MPI_STATUS_IGNORE);
     }
     if (dest != MPI_PROC_NULL) {
         MPI_Send(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, 0, _communicator);

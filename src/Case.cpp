@@ -298,12 +298,6 @@ void Case::simulate() {
         // Update time
         t += dt;
         timestep++;
-
-        //if (Communication::rank() == 2) {
-        //    println_all("Rank 2: p = ", _field.p(0, _grid.size_y() + 1));
-        //} else if (Communication::rank() == 1) {
-        //    println_all("Rank 1: p = ", _field.p(_grid.size_x(), 1));
-        //}
     }
 
     println("Done.\n\nSummary:");
@@ -311,7 +305,7 @@ void Case::simulate() {
     println("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
             100. * static_cast<double>(num_max_iter) / timestep, "%)");
 
-    if (Communication::size() > 1) Communication::finalize();
+    if (Communication::use_mpi()) Communication::finalize();
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
