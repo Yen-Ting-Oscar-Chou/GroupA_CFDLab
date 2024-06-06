@@ -27,10 +27,8 @@ class Communication {
     /// Cartesian coordinates of the current processor
     static std::array<int, 2> _coords;
 
-    static void send_data_side(Grid &grid, border_position direction, std::array<MPI_Request, 8> &requests,
-                               int &counter);
-    static void send_data_corner(Grid &grid, border_position direction1, border_position direction2,
-                                 std::array<MPI_Request, 8> &requests, int &counter);
+    static void send_data_side(Grid &grid, border_position direction);
+    static void send_data_corner(Grid &grid, border_position direction1, border_position direction2);
 
   public:
     /// Getter of total number of processors

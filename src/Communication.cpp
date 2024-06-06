@@ -88,8 +88,7 @@ border_position invert_direction(border_position direction) {
     }
 }
 
-void Communication::send_data_side(Grid &grid, border_position direction, std::array<MPI_Request, 8> &requests,
-                                   int &counter) {
+void Communication::send_data_side(Grid &grid, border_position direction) {
     int dim, shift;
     switch (direction) {
     case border_position::TOP:
@@ -113,23 +112,27 @@ void Communication::send_data_side(Grid &grid, border_position direction, std::a
     int dest;
     MPI_Cart_shift(_communicator, dim, shift, &source, &dest);
 
-    auto source_tag = 10000 + _rank * 100 + dim * 10 + shift;
-    auto dest_tag = 10000 + dest * 100 + dim * 10 + shift;
+    // auto source_tag = 10000 + _rank * 100 + dim * 10 + shift;
+    // auto dest_tag = 10000 + dest * 100 + dim * 10 + shift;
+    int source_tag = 0;
+    int dest_tag = 0;
 
     auto &recv_buffer = grid.neighbor_recv(invert_direction(direction));
     auto &send_buffer = grid.neighbor_send(direction);
     if (source != MPI_PROC_NULL) {
-        MPI_Irecv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator,
-                  &requests.at(counter++));
+        // MPI_Irecv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator,
+        //           &requests.at(counter++));
+        MPI_Recv(recv_buffer.data(), recv_buffer.size(), MPI_DOUBLE, source, source_tag, _communicator,
+                 MPI_STATUS_IGNORE);
     }
     if (dest != MPI_PROC_NULL) {
-        MPI_Isend(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator,
-                  &requests.at(counter++));
+        // MPI_Isend(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator,
+        //           &requests.at(counter++));
+        MPI_Send(send_buffer.data(), send_buffer.size(), MPI_DOUBLE, dest, dest_tag, _communicator);
     }
 }
 
-void Communication::send_data_corner(Grid &grid, border_position direction1, border_position direction2,
-                                     std::array<MPI_Request, 8> &requests, int &counter) {
+void Communication::send_data_corner(Grid &grid, border_position direction1, border_position direction2) {
     std::optional<std::array<int, 2>> source = {{0, 0}};
     std::optional<std::array<int, 2>> dest = {{0, 0}};
 
@@ -166,17 +169,21 @@ void Communication::send_data_corner(Grid &grid, border_position direction1, bor
         auto &recv_buffer = grid.neighbor_corner_recv(invert_direction(direction1), invert_direction(direction2));
         int source_rank;
         MPI_Cart_rank(_communicator, source->data(), &source_rank);
-        auto source_tag = 20000 + 100 * rank() + source_rank;
+        // auto source_tag = 20000 + 100 * rank() + source_rank;
+        int source_tag = 0;
 
-        MPI_Irecv(&recv_buffer, 1, MPI_DOUBLE, source_rank, source_tag, _communicator, &requests.at(counter++));
+        // MPI_Irecv(&recv_buffer, 1, MPI_DOUBLE, source_rank, source_tag, _communicator, &requests.at(counter++));
+        MPI_Recv(&recv_buffer, 1, MPI_DOUBLE, source_rank, source_tag, _communicator, MPI_STATUS_IGNORE);
     }
     if (dest.has_value()) {
         auto &send_buffer = grid.neighbor_corner_send(direction1, direction2);
         int dest_rank;
         MPI_Cart_rank(_communicator, dest->data(), &dest_rank);
-        auto dest_tag = 20000 + 100 * dest_rank + rank();
+        // auto dest_tag = 20000 + 100 * dest_rank + rank();
+        int dest_tag = 0;
 
-        MPI_Isend(&send_buffer, 1, MPI_DOUBLE, dest_rank, dest_tag, _communicator, &requests.at(counter++));
+        // MPI_Isend(&send_buffer, 1, MPI_DOUBLE, dest_rank, dest_tag, _communicator, &requests.at(counter++));
+        MPI_Send(&send_buffer, 1, MPI_DOUBLE, dest_rank, dest_tag, _communicator);
     }
 }
 
@@ -271,31 +278,23 @@ void Communication::communicate(Grid &grid, Matrix<double> &matrix) {
     grid.neighbor_corner_send(border_position::BOTTOM, border_position::LEFT) = matrix(1, 1);
     grid.neighbor_corner_send(border_position::BOTTOM, border_position::RIGHT) = matrix(grid.size_x(), 1);
 
-    std::array<MPI_Request, 8> requests_side{};
-    int counter_side = 0;
     // Send to top, receive from bottom
-    send_data_side(grid, border_position::TOP, requests_side, counter_side);
+    send_data_side(grid, border_position::TOP);
     // Send to bottom, receive from top
-    send_data_side(grid, border_position::BOTTOM, requests_side, counter_side);
+    send_data_side(grid, border_position::BOTTOM);
     // Send to left, receive from right
-    send_data_side(grid, border_position::LEFT, requests_side, counter_side);
+    send_data_side(grid, border_position::LEFT);
     // Send to right, receive from left
-    send_data_side(grid, border_position::RIGHT, requests_side, counter_side);
-    // Wait for all data to be sent and received
-    MPI_Waitall(counter_side, requests_side.data(), MPI_STATUSES_IGNORE);
+    send_data_side(grid, border_position::RIGHT);
 
-    std::array<MPI_Request, 8> requests_corner{};
-    int counter_corner = 0;
     // Send to top, receive from bottom
-    send_data_corner(grid, border_position::TOP, border_position::RIGHT, requests_corner, counter_corner);
+    send_data_corner(grid, border_position::TOP, border_position::RIGHT);
     // Send to bottom, receive from top
-    send_data_corner(grid, border_position::TOP, border_position::LEFT, requests_corner, counter_corner);
+    send_data_corner(grid, border_position::TOP, border_position::LEFT);
     // Send to left, receive from right
-    send_data_corner(grid, border_position::BOTTOM, border_position::RIGHT, requests_corner, counter_corner);
+    send_data_corner(grid, border_position::BOTTOM, border_position::RIGHT);
     // Send to right, receive from left
-    send_data_corner(grid, border_position::BOTTOM, border_position::LEFT, requests_corner, counter_corner);
-    // Wait for all data to be sent and received
-    MPI_Waitall(counter_corner, requests_corner.data(), MPI_STATUSES_IGNORE);
+    send_data_corner(grid, border_position::BOTTOM, border_position::LEFT);
 
     write_recv_data_side(grid, matrix);
     write_recv_data_corner(grid, matrix);
