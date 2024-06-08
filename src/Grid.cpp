@@ -253,6 +253,13 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // Fourth line : depth
     ss >> depth;
 
+    if (num_cells_in_x != size_x() + 2 || num_cells_in_y != size_y() + 2) {
+        eprintln(
+            "\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x() + 2,
+            ", ", size_y() + 2, "\nProblem size specified in PGM: ", num_cells_in_x, ", ", num_cells_in_y, "\033[0m");
+        throw std::logic_error("inconsistent problem size");
+    }
+
     // Following lines : data (origin of x-y coordinate system in bottom-left corner)
     for (int y = num_cells_in_y - 1; y > -1; --y) {
         for (int x = 0; x < num_cells_in_x; ++x) {
@@ -317,7 +324,6 @@ double &Grid::neighbor_corner_send(border_position direction1, border_position d
         case border_position::TOP:
         case border_position::BOTTOM:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::LEFT:
             return _top_left_send;
         case border_position::RIGHT:
@@ -329,7 +335,6 @@ double &Grid::neighbor_corner_send(border_position direction1, border_position d
         case border_position::TOP:
         case border_position::BOTTOM:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::LEFT:
             return _bottom_left_send;
         case border_position::RIGHT:
@@ -341,7 +346,6 @@ double &Grid::neighbor_corner_send(border_position direction1, border_position d
         case border_position::LEFT:
         case border_position::RIGHT:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::TOP:
             return _top_left_send;
         case border_position::BOTTOM:
@@ -353,7 +357,6 @@ double &Grid::neighbor_corner_send(border_position direction1, border_position d
         case border_position::LEFT:
         case border_position::RIGHT:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::TOP:
             return _top_right_send;
         case border_position::BOTTOM:
@@ -370,7 +373,6 @@ double &Grid::neighbor_corner_recv(border_position direction1, border_position d
         case border_position::TOP:
         case border_position::BOTTOM:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::LEFT:
             return _top_left_recv;
         case border_position::RIGHT:
@@ -382,7 +384,6 @@ double &Grid::neighbor_corner_recv(border_position direction1, border_position d
         case border_position::TOP:
         case border_position::BOTTOM:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::LEFT:
             return _bottom_left_recv;
         case border_position::RIGHT:
@@ -394,7 +395,6 @@ double &Grid::neighbor_corner_recv(border_position direction1, border_position d
         case border_position::LEFT:
         case border_position::RIGHT:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::TOP:
             return _top_left_recv;
         case border_position::BOTTOM:
@@ -406,7 +406,6 @@ double &Grid::neighbor_corner_recv(border_position direction1, border_position d
         case border_position::LEFT:
         case border_position::RIGHT:
             throw std::runtime_error("invalid direction");
-            break;
         case border_position::TOP:
             return _top_right_recv;
         case border_position::BOTTOM:

@@ -17,6 +17,9 @@ enum class border_position {
     RIGHT,
 };
 
+border_position invert_direction(border_position direction);
+
+
 enum class cell_type {
     FLUID,
     INFLOW,

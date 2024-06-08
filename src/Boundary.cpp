@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-void applyPressureNeumann(std::vector<Cell *> &cells, Fields &field) {
+void Boundary::applyPressureNeumann(std::vector<Cell *> &cells, Fields &field) {
     for (auto cell : cells) {
         const auto &borders = cell->borders();
         if (borders.empty()) {
@@ -126,7 +126,9 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
         auto j = cell->j();
 
         if (cell->borders().size() > 2) {
-            throw std::logic_error("A wall cell must not have more than two neighboring fluid cells");
+            eprintln("\033[1;31mError: Invalid geometry! A wall cell must not have more than two neighboring fluid "
+                     "cells!\033[0m");
+            throw std::logic_error("invalid geometry");
         }
 
         // corner boundary: fluid at top and left
@@ -177,7 +179,9 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
             field.u(i, j) = -field.u(i, j - 1);
             field.v(i, j - 1) = 0.;
         } else if (!cell->borders().empty()) {
-            throw std::logic_error("A wall cell must not have two neighboring fluid cells on opposite sides");
+            eprintln("\033[1;31mError: Invalid geometry! A wall cell must not have two neighboring fluid cells on "
+                     "opposing sides!\033[0m");
+            throw std::logic_error("invalid geometry");
         }
     }
 }

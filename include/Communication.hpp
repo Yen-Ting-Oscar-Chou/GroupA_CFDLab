@@ -30,6 +30,8 @@ class Communication {
 
     static void send_data_side(Grid &grid, border_position direction);
     static void send_data_corner(Grid &grid, border_position direction1, border_position direction2);
+    static void write_recv_data_side(Grid &grid, Matrix<double> &matrix);
+    static void write_recv_data_corner(Grid &grid, Matrix<double> &matrix);
 
   public:
     /// Getter of total number of processors

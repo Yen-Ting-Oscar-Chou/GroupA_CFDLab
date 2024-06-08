@@ -65,8 +65,8 @@ void Fields::calculate_velocities(Grid &grid) {
         _U(i, j) = _F(i, j) - _dt / grid.dx() * (_P(i + 1, j) - _P(i, j));
         _V(i, j) = _G(i, j) - _dt / grid.dy() * (_P(i, j + 1) - _P(i, j));
 
-        if (std::isnan(_U(i, j))) throw std::runtime_error("Encountered NaN");
-        if (std::isnan(_V(i, j))) throw std::runtime_error("Encountered NaN");
+        if (std::isnan(_U(i, j))) throw std::runtime_error("encountered NaN");
+        if (std::isnan(_V(i, j))) throw std::runtime_error("encountered NaN");
     }
 
     Communication::communicate(grid, _U);
@@ -115,11 +115,11 @@ double Fields::calculate_dt(Grid &grid) {
     auto dt_umax = grid.dx() * one_over_vmax.at(0);
     // maximum v
     auto dt_vmax = grid.dy() * one_over_vmax.at(1);
-    // energy transport
-    double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
 
     double dt = std::min({dt_conv, dt_umax, dt_vmax});
     if (_energy_eq) {
+        // energy transport
+        double dt_temp = 1 / (2 * _alpha * (1 / (grid.dx() * grid.dx()) + 1 / (grid.dy() * grid.dy())));
         dt = std::min({dt, dt_temp});
     }
 

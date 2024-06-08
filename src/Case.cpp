@@ -88,8 +88,6 @@ Case::Case(std::string file_name, int argn, char **args) {
                     file >> temp;
                     if (temp == "on" || temp == "true") {
                         mpi = true;
-                    } else {
-                        mpi = false;
                     }
                 }
                 if (var == "iproc") file >> iproc;
@@ -101,8 +99,6 @@ Case::Case(std::string file_name, int argn, char **args) {
                     file >> temp;
                     if (temp == "on" || temp == "true") {
                         energy_eq = true;
-                    } else {
-                        energy_eq = false;
                     }
                 }
                 if (var.rfind("wall_temp_", 0) == 0) {
@@ -222,26 +218,7 @@ void Case::set_file_names(std::string file_name) {
 }
 
 /**
- * This function is the main simulation loop. In the simulation loop, following steps are required
- * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
- *   using applyVelocity() member function of Boundary class DONE
- * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
- *   Flux consists of diffusion and convection part, which are located in Discretization class DONE
- * - Apply Flux boundary conditions using applyFlux() DONE
- * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class DONE
- * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
- *   or the maximum number of the iterations are performed using solve() member function of PressureSolver DONE
- * - Update pressure boundary conditions after each iteration of the SOR solver Done
- * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
- * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class
- * DONE
- * - Write vtk files using output_vtk() function DONE
- *
- * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
- * interface and/or common functions. You need to define functions with individual functionalities in inherited
- * classes such as MovingWallBoundary class.
- *
- * For information about the classes and functions, you can check the header files.
+ * This function is the main simulation loop.
  */
 void Case::simulate() {
     double t = 0.0;
@@ -249,9 +226,12 @@ void Case::simulate() {
     bool variable = dt == 0.;
     int timestep = 0;
     double output_counter = _output_freq;
+    int progress_counter = 0;
     int num_max_iter = 0;
 
     println("Progress:");
+
+    output_vtk(0, Communication::rank());
 
     while (t < _t_end) {
         // Variable time step
@@ -265,7 +245,7 @@ void Case::simulate() {
         // Calculate temperatures
         if (_field.energy_eq()) {
             for (auto &boundary : _boundaries)
-                if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(&*boundary)) {
+                if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(boundary.get())) {
                     temperature_boundary->applyTemperature(_field);
                 };
             _field.calculate_temperatures(_grid);
@@ -287,12 +267,16 @@ void Case::simulate() {
 
         if (t >= output_counter) {
             output_vtk(timestep, Communication::rank());
-            print(100 * t / _t_end, "% done");
+            output_counter += _output_freq;
+        }
+
+        if (t >= progress_counter * _t_end / 100.) {
+            progress_counter++;
+            print(static_cast<int>(100 * t / _t_end), "% done");
             if (variable) {
                 print(" (dt = ", dt, ")");
             }
-            println();
-            output_counter += _output_freq;
+            print("\n");
         }
 
         // Update time
@@ -309,8 +293,6 @@ void Case::simulate() {
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
-    // TODO: Don't write ghost cells
-
     // Create a new structured grid
     vtkSmartPointer<vtkStructuredGrid> structuredGrid = vtkSmartPointer<vtkStructuredGrid>::New();
 

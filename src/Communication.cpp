@@ -54,7 +54,9 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
 
     if (iproc != 0 && jproc != 0 && iproc * jproc != _size) {
-        throw std::logic_error("grid division of processors inconsistent with processor count");
+        eprintln("\033[1;31mError: Inconsistent processor count!\nNumber of processors: ", _size,
+                 "\nNumber of processors per direction: ", iproc, ", ", jproc, "\033[0m");
+        throw std::logic_error("inconsistent processor count");
     }
 
     // Division of processors in a cartesian grid
@@ -81,19 +83,6 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
 }
 
 void Communication::finalize() { MPI_Finalize(); }
-
-border_position invert_direction(border_position direction) {
-    switch (direction) {
-    case border_position::TOP:
-        return border_position::BOTTOM;
-    case border_position::BOTTOM:
-        return border_position::TOP;
-    case border_position::LEFT:
-        return border_position::RIGHT;
-    case border_position::RIGHT:
-        return border_position::LEFT;
-    }
-}
 
 void Communication::send_data_side(Grid &grid, border_position direction) {
     int dim, shift;
@@ -178,7 +167,7 @@ void Communication::send_data_corner(Grid &grid, border_position direction1, bor
     }
 }
 
-void write_recv_data_side(Grid &grid, Matrix<double> &matrix) {
+void Communication::write_recv_data_side(Grid &grid, Matrix<double> &matrix) {
     if (Communication::is_border(border_position::TOP)) {
         const auto &top_buffer = grid.neighbor_recv(border_position::TOP);
         int j = grid.size_y() + 1;
@@ -212,7 +201,7 @@ void write_recv_data_side(Grid &grid, Matrix<double> &matrix) {
     }
 }
 
-void write_recv_data_corner(Grid &grid, Matrix<double> &matrix) {
+void Communication::write_recv_data_corner(Grid &grid, Matrix<double> &matrix) {
     if (Communication::is_border(border_position::TOP) && Communication::is_border(border_position::RIGHT)) {
         matrix(grid.size_x() + 1, grid.size_y() + 1) =
             grid.neighbor_corner_recv(border_position::TOP, border_position::RIGHT);
