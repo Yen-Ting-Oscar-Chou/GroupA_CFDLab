@@ -6,7 +6,29 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 
 
 ## Problem 4
+This problem requires visualization of results using the standard conditions. The corresponding images are shown next:
 
+Pressure:
+![Pressure.png](Pressure.png)
+
+Velocity magnitude:
+![Velocity_Magnitude.png](Velocity_Magnitude.png)
+
+X component of velocity ($u$):
+![Velocity_x_component__u_.png](Velocity_x_component__u_.png)
+
+Y component of velocity ($v$):
+![Velocity_y_component__v_.png](Velocity_y_component__v_.png)
+
+Glyph velocity:
+![Glyph_velocity.png](Glyph_velocity.png)
+
+Stream tracer:
+![StreamTracer.png](StreamTracer.png)
+
+- The pressure is low at the top left and high at the top right. Thus, as opposed to the poisson equation, the fluid does not flow from the high to the low pressure area, but in the opposite direction. This is because the wall drags it to the right, which creates the pressure.
+- The velocity is zero at the bounds and the velocity directions show a clockwise rotation, which seems physically sensible.
+- $u$ has values between 0 and 1, which follows from the velocity of the moving lid being 1. $v$ is significantly lower as it is not directly dragged. After recovering units, the pressure ranges from $-0.92 \mathrm{Pa}$ to $1.6 \mathrm{Pa}$. The order of magnitude seems sensible.
 
 ## Problem 5
 
@@ -17,7 +39,8 @@ The column _maximum iterations in SOR_ specifies the fraction of time step in wh
 | 0.7   | 6.22 %                    |
 
 For lower values of $\omega$, the number of maximum iterations reached in SOR increase. \
-$\omega$ controls the ratio of the second-order central difference scheme and the donor-cell scheme, where lower values increase the contribution of the former one. As the central difference scheme is known to be unstable in strongly convective scenarios, and instabilities lead to slower convergence of the SOR, this is to be expected.
+$\omega$, also known as the relaxation factor, determines the rate of copnvergence. For a positive definite and symmetric matrix, convergence is guaranteed for $\omega$ between 0 and 2. $\omega$ greater than 1 is called over-relaxation and it increases the weight of correction term in one SOR iteration and hence also increases the rate of convergence. This is evident from the table, as only 0.76% of the iterations reach `itermax`. On the other hand, $\omega$ less than 1 is under-relaxation, which decreases the weight of correction term of SOR and hence also decreases the rate of convergence. This is generally set to get more stable solutions with slower convergences.
+
 
 | `itermax` | maximum iterations in SOR |
 |-----------|---------------------------|
