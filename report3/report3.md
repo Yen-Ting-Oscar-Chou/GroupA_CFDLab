@@ -54,12 +54,21 @@ non-convergent iterations: 0
 ### Weak Scaling
 | $n$ | imax | jmax |    $T$ [s]     |
 |-----|------|------|----------------|
-|  1  | 20   |  9   | 
+|  1  |  50  |  50  |                | 
 |  2  | 
-|  3  | 
 |  4  | 
-|  5  | 
-|  6  | 
-|  7  | 
 |  8  | 
 
+### Weak Scaling (Oscar)
+System: Intel Core i7-8750H 2.20GHz (6 cores, 12 hyperthreads)
+Each test run 10 times
+'--oversubscribe' for n > 2
+
+| $n$ | imax | jmax |    $T$ [s]     |
+|-----|------|------|----------------|
+|  1  |  50  |  50  | 62.687 ± 0.270 |
+|  2  | 100  |  50  | 86.247 ± 0.531 |
+|  4  | 200  |  50  |200.429 ± 1.788 |
+|  8  | 400  |  50  |535.203 ± 4.416 |
+
+    

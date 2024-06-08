@@ -16,9 +16,9 @@ jmax         50
 # iproc: number of processors x-direction
 # jproc: number of processors y-direction
 #--------------------------------------------
-mpi          true
+mpi          false
 #iproc        1
-#jproc        4
+#jproc        1
 
 #--------------------------------------------
 #               time steps
