@@ -25,7 +25,8 @@ class Fields {
      * @param[in] initial pressure
      *
      */
-    Fields(double _nu, double _dt, double _tau, int imax, int jmax, double UI, double VI, double PI);
+    Fields(double _nu, double _alpha, double _beta, double _gx, double _gy, double _dt, double _tau, int imax, int jmax,
+           bool _energy_eq, double UI, double VI, double PI, double TI);
 
     /**
      * @brief Calculates the convective and diffusive fluxes in x and y
@@ -54,6 +55,14 @@ class Fields {
     void calculate_velocities(Grid &grid);
 
     /**
+     * @brief Temperature calculation
+     *
+     * @param[in] grid in which the calculations are done
+     *
+     */
+    void calculate_temperatures(Grid &grid);
+
+    /**
      * @brief Adaptive step size calculation using x-velocity condition,
      * y-velocity condition and CFL condition
      *
@@ -71,6 +80,9 @@ class Fields {
     /// pressure index based access and modify
     double &p(int i, int j);
 
+    /// temperature index based access and modify
+    double &t(int i, int j);
+
     /// RHS index based access and modify
     double &rs(int i, int j);
 
@@ -83,6 +95,9 @@ class Fields {
     /// get timestep size
     double dt() const;
 
+    /// get whether to use energy equation
+    bool energy_eq() const;
+
     /// pressure matrix access and modify
     Matrix<double> &p_matrix();
 
@@ -93,6 +108,8 @@ class Fields {
     Matrix<double> _V;
     /// pressure matrix
     Matrix<double> _P;
+    /// temperature matrix
+    Matrix<double> _T;
     /// x-momentum flux matrix
     Matrix<double> _F;
     /// y-momentum flux matrix
@@ -102,12 +119,18 @@ class Fields {
 
     /// kinematic viscosity
     double _nu;
-    /// gravitional acceleration in x direction
-    double _gx{0.0};
-    /// gravitional acceleration in y direction
-    double _gy{0.0};
+    /// thermal diffusivity
+    double _alpha;
+    /// thermal extension coefficient
+    double _beta;
+    /// gravitational acceleration in x direction
+    double _gx;
+    /// gravitational acceleration in y direction
+    double _gy;
     /// timestep size
     double _dt;
     /// adaptive timestep coefficient
     double _tau;
+    /// whether to use the energy equation
+    bool _energy_eq;
 };
