@@ -36,7 +36,7 @@ runtime: (2.705 ± 0.023) s
 non-convergent iterations: 0
 
 
-## Rayleigh-Benard
+## Performance Analysis
 >6 threads: use SMT threads via `--oversubscribe`
 
 ### Strong Scaling
@@ -54,13 +54,15 @@ non-convergent iterations: 0
 ### Weak Scaling
 | $n$ | imax | jmax |    $T$ [s]     |
 |-----|------|------|----------------|
-|  1  |  50  |  50  |                | 
-|  2  | 
-|  4  | 
-|  8  | 
+|  1  |  50  |  50  | 5.364 ± 0.014  |
+|  2  | 100  |  50  | 11.489 ± 0.016 |
+|  2  |  50  | 100  | 11.557 ± 0.088 |
+|  4  | 100  | 100  | 18.540 ± 0.105 |
+|  8  | 200  | 100  | 76.759 ± 0.305 |
+|  8  | 100  | 200  | 76.727 ± 0.839 |
 
 ### Weak Scaling (Oscar)
-System: Intel Core i7-8750H 2.20GHz (6 cores, 12 hyperthreads)
+System: Intel Core i7-8750H 2.20GHz (6 cores, 12 threads)
 Each test run 10 times
 '--oversubscribe' for n > 2
 
