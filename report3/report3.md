@@ -4,24 +4,23 @@ All benchmarks were performed using [hyperfine](https://github.com/sharkdp/hyper
 
 ## Validation
 ### Lid-Driven Cavity
-Contrary to the task description, $i_\mathrm{max} = j_\mathrm{max} = 100$ were chosen in order to get a larger sample size in a sensible time frame.
-TODO: Use 300, but different domain size
+The width and height of the domain were set to 6 to adjust for the increased discretization.
 
 - (1, 1) \
-    runtime: (63.529 ± 0.417) s \
-    non-convergent iterations: 441
+    runtime: (207.389 ± 0.758) s \
+    non-convergent iterations: 320
 
 - (2, 2) \
-    runtime: (18.786 ± 0.118) s \
-    non-convergent iterations: 444
+    runtime: (55.308 ± 0.244) s \
+    non-convergent iterations: 322
 
 - (1, 4) \
-    runtime: (19.685 ± 0.668) s \
-    non-convergent iterations: 455
+    runtime: (55.897 ± 0.167) s \
+    non-convergent iterations: 327
 
 - (3, 2) \
-    runtime: (14.553 ± 0.112) s \
-    non-convergent iterations: 454
+    runtime: (40.040 ± 0.127) s \
+    non-convergent iterations: 326
 
 As expected, the runtime decreases with the number of processors. Comparing (2, 2) and (1, 4), one can see that a two-dimensional decomposition is favorable over only one direction. \
 The difference in number of non-convergent iterations is to be expected, as SOR depends on the order. In the limit of as many processors as cells, it reduces to Jacobi, which converges slower. This explains the higher number of iterations.
