@@ -27,7 +27,7 @@ This idea is very relevant as it is expected to result in a big speedup. \
 It also seems feasible, since we use the general framework of Fluidchen and do not plan on writing the FFT on our own, but using an existing library. CG seems fairly simple.
 
 
-# Challenged
+# Challenges
 As the FFT automatically assumes periodic boundary conditions, we will need to find a way to enforce our boundary conditions. The simplest idea is just using zero padding, but we also want to try to use the sine transform, which enforces Dirichlet boundaries. \
 Another interesting issue will be how to implement it in the existing MPI parallelization.
 

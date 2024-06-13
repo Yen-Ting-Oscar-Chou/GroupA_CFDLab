@@ -6,6 +6,8 @@
 SOR::SOR(double omega, int max_iter, double tolerance) : _omega(omega), _max_iter(max_iter), _tolerance(tolerance) {}
 
 bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
+    double n_cells_loc = grid.fluid_cells().size();
+    double n_cells = Communication::reduce_sum(std::array{n_cells_loc})[0];
     double dx = grid.dx();
     double dy = grid.dy();
 
@@ -18,8 +20,6 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             boundary->applyPressure(field);
         }
 
-        Communication::communicate(grid, field.p_matrix());
-
         for (auto currentCell : grid.fluid_cells()) {
             int i = currentCell->i();
             int j = currentCell->j();
@@ -27,6 +27,8 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             field.p(i, j) = (1.0 - _omega) * field.p(i, j) +
                             coeff * (Discretization::sor_helper(field.p_matrix(), i, j) - field.rs(i, j));
         }
+
+        Communication::communicate(grid, field.p_matrix());
 
         double rloc = 0.0;
         for (auto currentCell : grid.fluid_cells()) {
@@ -36,15 +38,12 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             rloc += (val * val);
         }
 
-        double n_cells_loc = grid.fluid_cells().size();
-        auto res_vals_glob = Communication::reduce_sum(std::array{rloc, n_cells_loc});
-        res = std::sqrt(res_vals_glob.at(0) / res_vals_glob.at(1));
+        auto res_glob = Communication::reduce_sum(std::array{rloc})[0];
+        res = std::sqrt(res_glob / n_cells);
 
         // Stop if desired tolerance reached
         if (res < _tolerance) break;
     }
-
-    Communication::communicate(grid, field.p_matrix());
 
     return res < _tolerance;
 }
@@ -59,10 +58,16 @@ CG::CG(const Grid &grid, int max_iter, double tolerance) : _max_iter(max_iter), 
 
 bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
     // for now: x0 = 0
-    int n_cells = grid.fluid_cells().size();
-    double res_sq = 0.;
+    double n_cells_loc = grid.fluid_cells().size();
+    double n_cells = Communication::reduce_sum(std::array{n_cells_loc})[0];
+    double res = 0.;
     double alpha = 0.;
     double beta = 0.;
+
+    // Apply pressure boundary conditions
+    for (auto &boundary : boundaries) {
+        boundary->applyPressure(field);
+    }
 
     for (auto cell : grid.fluid_cells()) {
         auto i = cell->i();
@@ -75,10 +80,7 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
     }
 
     for (int n = 0; n < _max_iter; n++) {
-        // Apply pressure boundary conditions
-        for (auto &boundary : boundaries) {
-            boundary->applyPressure(field);
-        }
+        Communication::communicate(grid, _d);
 
         double alpha_num = 0.;
         double alpha_den = 0.;
@@ -92,9 +94,12 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
             alpha_num += _r_old(i, j) * _r_old(i, j);
             alpha_den += _d(i, j) * _z(i, j);
         }
+        auto alpha_vals = Communication::reduce_sum(std::array{alpha_num, alpha_den});
+        alpha_num = alpha_vals.at(0);
+        alpha_den = alpha_vals.at(1);
         alpha = alpha_num / alpha_den;
 
-        res_sq = 0.;
+        double res_sq_loc = 0.;
         for (auto cell : grid.fluid_cells()) {
             auto i = cell->i();
             auto j = cell->j();
@@ -103,11 +108,12 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
             field.p(i, j) += alpha * _d(i, j);
             // r_(k+1) = r_k - alpha * z_k
             _r(i, j) = _r_old(i, j) - alpha * _z(i, j);
-            res_sq += _r(i, j) * _r(i, j);
+            res_sq_loc += _r(i, j) * _r(i, j);
         }
-        res_sq /= n_cells;
+        double res_glob = Communication::reduce_sum(std::array{res_sq_loc})[0];
+        res = std::sqrt(res_glob / n_cells);
 
-        if (res_sq < _tolerance * _tolerance) break;
+        if (res < _tolerance) break;
 
         double beta_num = 0.;
         double beta_den = 0.;
@@ -119,6 +125,9 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
             beta_num += _r(i, j) * _r(i, j);
             beta_den += _r_old(i, j) * _r_old(i, j);
         }
+        auto beta_vals = Communication::reduce_sum(std::array{beta_num, beta_den});
+        beta_num = beta_vals.at(0);
+        beta_den = beta_vals.at(1);
         beta = beta_num / beta_den;
 
         for (auto cell : grid.fluid_cells()) {
@@ -132,5 +141,7 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
         _r_old = _r;
     }
 
-    return res_sq < _tolerance * _tolerance;
+    Communication::communicate(grid, field.p_matrix());
+
+    return res < _tolerance;
 }
