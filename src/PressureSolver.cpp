@@ -1,4 +1,5 @@
 #include <cmath>
+#include <math.h>
 
 #include "Communication.hpp"
 #include "PressureSolver.hpp"
@@ -144,4 +145,54 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
     Communication::communicate(grid, field.p_matrix());
 
     return res < _tolerance;
+}
+
+FFT::FFT(Grid &grid) {
+    _fft_x = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
+    _fft_k = Matrix<std::complex<double>>(grid.size_x() + 2, grid.size_y() + 2);
+    _plan_forward = fftw_plan_dft_r2c_2d(grid.size_x() + 2, grid.size_y() + 2, _fft_x.data(),
+                                         reinterpret_cast<fftw_complex *>(_fft_k.data()), FFTW_MEASURE + FFTW_RODFT00);
+    _plan_backward = fftw_plan_dft_c2r_2d(grid.size_x() + 2, grid.size_y() + 2,
+                                          reinterpret_cast<fftw_complex *>(_fft_k.data()), _fft_x.data(), FFTW_MEASURE + FFTW_RODFT00);
+}
+
+FFT::~FFT() {
+    fftw_destroy_plan(_plan_forward);
+    fftw_destroy_plan(_plan_backward);
+}
+
+bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
+    for (auto &boundary : boundaries) {
+        boundary->applyPressure(field);
+    }
+    for (int j = 0; j < grid.size_y() + 2; j++) {
+        for (int i = 0; i < grid.size_x() + 2; i++) {
+            _fft_x(i, j) = field.rs(i, j);
+        }
+    }
+
+    fftw_execute(_plan_forward);
+
+    _fft_k(0, 0) = 0.;
+    for (int j = 0; j < grid.size_y() + 2; j++) {
+        for (int i = 0; i < grid.size_x() + 2; i++) {
+            if (i == 0 && j == 0) continue;
+            auto n1 = std::complex(0., -2 * M_PI * i / grid.dx());
+            auto n2 = std::complex(0., -2 * M_PI * j / grid.dy());
+            _fft_k(i, j) /= n1 * n1 + n2 * n2;
+        }
+    }
+
+    println("FFT: ", _fft_k(25, 25));
+
+    fftw_execute(_plan_backward);
+
+    println("P: ", _fft_x(25, 25));
+
+    field.p_matrix() = _fft_x;
+    for (auto &boundary : boundaries) {
+        boundary->applyPressure(field);
+    }
+
+    return true;
 }

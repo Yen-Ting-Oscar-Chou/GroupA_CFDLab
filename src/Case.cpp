@@ -153,7 +153,9 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
-    _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+    //_pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+    //_pressure_solver = std::make_unique<CG>(_grid, itermax, eps);
+    _pressure_solver = std::make_unique<FFT>(_grid);
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {

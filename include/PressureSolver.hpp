@@ -1,5 +1,7 @@
 #pragma once
 
+#include <complex>
+#include <fftw3.h>
 #include <utility>
 
 #include "Boundary.hpp"
@@ -93,4 +95,31 @@ class CG : public PressureSolver {
 
     /// Vectors necessary for CG
     Matrix<double> _r, _r_old, _d, _z;
+};
+
+/**
+ * @brief Conjugate Gradient algorithm for solution of pressure Poisson
+ * equation
+ */
+class FFT : public PressureSolver {
+  public:
+    FFT() = delete;
+
+    FFT(Grid &grid);
+
+    virtual ~FFT();
+
+    /**
+     * @brief Solve the pressure equation on given field, grid and boundary
+     *
+     * @param[in] field to be used
+     * @param[in] grid to be used
+     * @param[in] boundary to be used
+     */
+    virtual bool solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries);
+
+  private:
+    Matrix<double> _fft_x;
+    Matrix<std::complex<double>> _fft_k;
+    fftw_plan _plan_forward, _plan_backward;
 };
