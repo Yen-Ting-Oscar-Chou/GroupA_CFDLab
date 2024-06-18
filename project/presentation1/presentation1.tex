@@ -1,0 +1,159 @@
+\documentclass[handout]{beamer}
+\geometry{paperwidth=140mm,paperheight=105mm}
+\usepackage[english]{babel} % language-specific settings
+\usepackage{microtype} % small typographical enhancements
+\usepackage{csquotes}
+\usepackage{booktabs} % better looking tables
+\usepackage[format=plain,justification=justified,margin=8pt,labelfont=bf,labelsep=space]{caption} % custom caption style
+\usepackage{subcaption} % subfigures
+\usepackage[useregional]{datetime2} % time formatting
+\usepackage[
+  backend=biber,
+  style=authoryear,
+  doi=false,isbn=false,url=false,eprint=false,
+  uniquename=init,giveninits=true,
+  maxcitenames=2,
+  dashed=false,
+  date=year,
+  sortcites=true,
+]{biblatex} % citation management
+  \addbibresource{literature.bib}
+
+\usepackage{amssymb}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}%
+\newcommand{\done}{\rlap{$\square$}{\raisebox{2pt}{\large\hspace{1pt}\cmark}}%
+\hspace{-2.5pt}}
+
+% math and physics
+\usepackage{amsmath, mathtools} % more math features
+\usepackage{diffcoeff}
+
+% \setbeameroption{show notes on second screen}
+% \setbeameroption{show only notes}
+
+\usetheme{Madrid}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{section in toc}[circle]
+\setbeamertemplate{subsection in toc}[square]
+\setbeamertemplate{items}[circle]
+\setbeamercolor{background canvas}{bg=}
+\setbeamertemplate{caption}[numbered]
+\titlegraphic{
+    \parbox[c]{\Logowidth}{\includegraphics[width=\Logowidth]{tum-logo.pdf}}
+}
+
+% \AtBeginSection[]{
+%     \begin{frame}<beamer>
+%         \frametitle{Agenda}
+%         \tableofcontents[currentsection]
+%     \end{frame}
+% }
+
+% \AtBeginSubsection[]{
+%     \begin{frame}<beamer>
+%         \frametitle{Agenda}
+%         \tableofcontents[currentsection,currentsubsection]
+%     \end{frame}
+% }
+
+\newcommand{\Logowidth}{19mm}
+\newcommand{\Logoheight}{1cm}
+
+\title{Computational Fluid Dynamics Lab}
+\subtitle{Project Presentation 1}
+\author{Christopher Hecker, Yen-Ting Chou, Abdul Wasay Ikhlaq}
+\institute[TUM]{Technische Universität München}
+\date{\DTMdate{2024-06-19}}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% \begin{frame}
+%     \frametitle{Agenda}
+%     \setcounter{tocdepth}{2}
+%     \tableofcontents
+% \end{frame}
+
+\begin{frame}
+    \frametitle{Plan}
+    \begin{columns}
+        \begin{column}{.45\textwidth}
+            linear solvers:
+            \begin{itemize}
+                \item Conjugate Gradient
+                \item Fast Fourier Transform
+                \item (V cycle)
+            \end{itemize}
+        \end{column}
+        % \vfill
+        \begin{column}{.45\textwidth}
+            overarching challenges
+            \begin{itemize}
+                \item understanding theoretical basis
+                \item (sequential) implementation
+                \item parallelization using MPI
+                \item data retrieval
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Conjugate Gradient}
+    \begin{itemize}
+        \item[\done] understanding theoretical basis
+        \item[\done] (sequential) implementation
+        \item[\done] parallelization using MPI
+        \item[\square] data retrieval
+    \end{itemize}
+    \vspace{1cm}
+    Currently, mostly faster with one processor, slower with multiple ones \\
+    $\rightarrow$ three communications ($d_k$, $\alpha$, $\beta$) vs one (SOR) \\
+    $\rightarrow$ possible solution: later
+\end{frame}
+
+\begin{frame}
+    \frametitle{Fast Fourier Transform}
+    \begin{itemize}
+        \item[\square] understanding theoretical basis
+              \begin{itemize}
+                  \item[\done] basic algorithm
+                  \item[\square] boundaries
+              \end{itemize}
+        \item[\square] (sequential) implementation: started, not working
+        \item[\square] boundary implementation
+        \item[\square] parallelization using MPI
+        \item[\square] data retrieval
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{On Boundaries and Mesh Borders}
+    FFT assumes specific boundaries, cannot exclude inside cells
+    \\[\baselineskip/2]
+    possible solution for mesh borders (\cite{McGrattan2013Fire}): iterative procedure
+    \begin{enumerate}
+        \item correct pressure for velocity
+        \item solve Poisson eq. separately, communicate
+        \item predict velocity
+        \item repeat
+    \end{enumerate}
+    paper describes only Neumann inside boundaries and mesh borders, can the same be applied for Dirichlet boundaries?
+    \\[\baselineskip/2]
+    same idea for CG to reduce communication
+\end{frame}
+
+\begin{frame}
+    \frametitle{References}
+    \setbeamertemplate{bibliography item}{}
+    % \renewcommand*{\bibfont}{\tiny}
+    \nocite{*}
+    \printbibliography[nottype=online]
+\end{frame}
+
+\end{document}
