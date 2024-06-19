@@ -148,48 +148,43 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
 }
 
 FFT::FFT(Grid &grid) {
-    _fft_x = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
-    _fft_k = Matrix<std::complex<double>>(grid.size_x() + 2, grid.size_y() + 2);
-    _plan_forward = fftw_plan_dft_r2c_2d(grid.size_x() + 2, grid.size_y() + 2, _fft_x.data(),
-                                         reinterpret_cast<fftw_complex *>(_fft_k.data()), FFTW_MEASURE + FFTW_RODFT00);
-    _plan_backward = fftw_plan_dft_c2r_2d(grid.size_x() + 2, grid.size_y() + 2,
-                                          reinterpret_cast<fftw_complex *>(_fft_k.data()), _fft_x.data(), FFTW_MEASURE + FFTW_RODFT00);
+    int x_len = grid.size_x();
+    int y_len = grid.size_y();
+    _fft = Matrix<double>(x_len, y_len);
+    _plan = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_RODFT00, FFTW_RODFT00, FFTW_MEASURE);
 }
 
 FFT::~FFT() {
-    fftw_destroy_plan(_plan_forward);
-    fftw_destroy_plan(_plan_backward);
+    fftw_destroy_plan(_plan);
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
-    for (int j = 0; j < grid.size_y() + 2; j++) {
-        for (int i = 0; i < grid.size_x() + 2; i++) {
-            _fft_x(i, j) = field.rs(i, j);
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            _fft(i, j) = field.rs(i + 1, j + 1);
         }
     }
 
-    fftw_execute(_plan_forward);
+    fftw_execute(_plan);
 
-    _fft_k(0, 0) = 0.;
-    for (int j = 0; j < grid.size_y() + 2; j++) {
-        for (int i = 0; i < grid.size_x() + 2; i++) {
-            if (i == 0 && j == 0) continue;
-            auto n1 = std::complex(0., -2 * M_PI * i / grid.dx());
-            auto n2 = std::complex(0., -2 * M_PI * j / grid.dy());
-            _fft_k(i, j) /= n1 * n1 + n2 * n2;
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            auto n1 = 2 * M_PI * (i + 1) / grid.dx();
+            auto n2 = 2 * M_PI * (j + 1) / grid.dy();
+            _fft(i, j) /= -n1 * n1 - n2 * n2;
         }
     }
 
-    println("FFT: ", _fft_k(25, 25));
+    fftw_execute(_plan);
 
-    fftw_execute(_plan_backward);
-
-    println("P: ", _fft_x(25, 25));
-
-    field.p_matrix() = _fft_x;
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            field.p(i + 1, j + 1) = _fft(i, j);
+        }
+    }
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
