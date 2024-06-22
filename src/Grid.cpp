@@ -255,8 +255,8 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
 
     if (num_cells_in_x != size_x() + 2 || num_cells_in_y != size_y() + 2) {
         eprintln(
-            "\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x() + 2,
-            ", ", size_y() + 2, "\nProblem size specified in PGM: ", num_cells_in_x, ", ", num_cells_in_y, "\033[0m");
+            "\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x(),
+            ", ", size_y(), "\nProblem size specified in PGM: ", num_cells_in_x - 2, ", ", num_cells_in_y - 2, "\033[0m");
         throw std::logic_error("inconsistent problem size");
     }
 
@@ -321,48 +321,44 @@ double &Grid::neighbor_corner_send(border_position direction1, border_position d
     switch (direction1) {
     case border_position::TOP:
         switch (direction2) {
-        case border_position::TOP:
-        case border_position::BOTTOM:
-            throw std::runtime_error("invalid direction");
         case border_position::LEFT:
             return _top_left_send;
         case border_position::RIGHT:
             return _top_right_send;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::BOTTOM:
         switch (direction2) {
-        case border_position::TOP:
-        case border_position::BOTTOM:
-            throw std::runtime_error("invalid direction");
         case border_position::LEFT:
             return _bottom_left_send;
         case border_position::RIGHT:
             return _bottom_right_send;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::LEFT:
         switch (direction2) {
-        case border_position::LEFT:
-        case border_position::RIGHT:
-            throw std::runtime_error("invalid direction");
         case border_position::TOP:
             return _top_left_send;
         case border_position::BOTTOM:
             return _bottom_left_send;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::RIGHT:
         switch (direction2) {
-        case border_position::LEFT:
-        case border_position::RIGHT:
-            throw std::runtime_error("invalid direction");
         case border_position::TOP:
             return _top_right_send;
         case border_position::BOTTOM:
             return _bottom_right_send;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     }
 }
 
@@ -370,47 +366,43 @@ double &Grid::neighbor_corner_recv(border_position direction1, border_position d
     switch (direction1) {
     case border_position::TOP:
         switch (direction2) {
-        case border_position::TOP:
-        case border_position::BOTTOM:
-            throw std::runtime_error("invalid direction");
         case border_position::LEFT:
             return _top_left_recv;
         case border_position::RIGHT:
             return _top_right_recv;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::BOTTOM:
         switch (direction2) {
-        case border_position::TOP:
-        case border_position::BOTTOM:
-            throw std::runtime_error("invalid direction");
         case border_position::LEFT:
             return _bottom_left_recv;
         case border_position::RIGHT:
             return _bottom_right_recv;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::LEFT:
         switch (direction2) {
-        case border_position::LEFT:
-        case border_position::RIGHT:
-            throw std::runtime_error("invalid direction");
         case border_position::TOP:
             return _top_left_recv;
         case border_position::BOTTOM:
             return _bottom_left_recv;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     case border_position::RIGHT:
         switch (direction2) {
-        case border_position::LEFT:
-        case border_position::RIGHT:
-            throw std::runtime_error("invalid direction");
         case border_position::TOP:
             return _top_right_recv;
         case border_position::BOTTOM:
             return _bottom_right_recv;
+        default:
+            MPI_Finalize();
+            throw std::runtime_error("invalid direction");
         }
-        break;
     }
 }
