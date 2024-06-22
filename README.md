@@ -43,3 +43,11 @@ Process finished with exit code 0
 ```
 
 In order to use variable time stepping, set `dt` to 0.
+
+
+## MPI
+In order to use MPI, set `mpi` to `true` in the `.dat` file. Then, run the file with `p` processors using
+```bash
+mpirun -n {p} ./fluidchen ../example_cases/LidDrivenCavity/LidDrivenCavity.dat
+```
+By default, the decomposition of the spatial domain is automatically handle. If this is not desired, `iproc` and `jproc` can be specified in the `.dat` file.
