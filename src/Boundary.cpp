@@ -181,6 +181,7 @@ void FixedWallBoundary::applyVelocity(Fields &field) {
         } else if (!cell->borders().empty()) {
             eprintln("\033[1;31mError: Invalid geometry! A wall cell must not have two neighboring fluid cells on "
                      "opposing sides!\033[0m");
+            MPI_Finalize();
             throw std::logic_error("invalid geometry");
         }
     }

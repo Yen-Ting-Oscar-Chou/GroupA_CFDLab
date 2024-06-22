@@ -65,8 +65,14 @@ void Fields::calculate_velocities(Grid &grid) {
         _U(i, j) = _F(i, j) - _dt / grid.dx() * (_P(i + 1, j) - _P(i, j));
         _V(i, j) = _G(i, j) - _dt / grid.dy() * (_P(i, j + 1) - _P(i, j));
 
-        if (std::isnan(_U(i, j))) throw std::runtime_error("encountered NaN");
-        if (std::isnan(_V(i, j))) throw std::runtime_error("encountered NaN");
+        if (std::isnan(_U(i, j))) {
+            MPI_Finalize();
+            throw std::runtime_error("encountered NaN");
+        }
+        if (std::isnan(_V(i, j))) {
+            MPI_Finalize();
+            throw std::runtime_error("encountered NaN");
+        }
     }
 
     Communication::communicate(grid, _U);
