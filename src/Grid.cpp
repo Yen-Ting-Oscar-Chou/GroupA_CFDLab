@@ -13,20 +13,20 @@ Grid::Grid(std::string geom_name, Domain &domain) {
     _cells = Matrix<Cell>(_domain.size_x + 2, _domain.size_y + 2);
 
     if (Communication::is_border(border_position::LEFT)) {
-        _left_neighbor_send = std::vector(size_y(), 0.);
-        _left_neighbor_recv = std::vector(size_y(), 0.);
+        _left_neighbor_send = std::vector(size_y() + 2, 0.);
+        _left_neighbor_recv = std::vector(size_y() + 2, 0.);
     }
     if (Communication::is_border(border_position::RIGHT)) {
-        _right_neighbor_send = std::vector(size_y(), 0.);
-        _right_neighbor_recv = std::vector(size_y(), 0.);
+        _right_neighbor_send = std::vector(size_y() + 2, 0.);
+        _right_neighbor_recv = std::vector(size_y() + 2, 0.);
     }
     if (Communication::is_border(border_position::BOTTOM)) {
-        _bottom_neighbor_send = std::vector(size_x(), 0.);
-        _bottom_neighbor_recv = std::vector(size_x(), 0.);
+        _bottom_neighbor_send = std::vector(size_x() + 2, 0.);
+        _bottom_neighbor_recv = std::vector(size_x() + 2, 0.);
     }
     if (Communication::is_border(border_position::TOP)) {
-        _top_neighbor_send = std::vector(size_x(), 0.);
-        _top_neighbor_recv = std::vector(size_x(), 0.);
+        _top_neighbor_send = std::vector(size_x() + 2, 0.);
+        _top_neighbor_recv = std::vector(size_x() + 2, 0.);
     }
 
     if (geom_name.compare("NONE")) {
@@ -254,9 +254,9 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     ss >> depth;
 
     if (num_cells_in_x != size_x() + 2 || num_cells_in_y != size_y() + 2) {
-        eprintln(
-            "\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x(),
-            ", ", size_y(), "\nProblem size specified in PGM: ", num_cells_in_x - 2, ", ", num_cells_in_y - 2, "\033[0m");
+        eprintln("\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x(),
+                 ", ", size_y(), "\nProblem size specified in PGM: ", num_cells_in_x - 2, ", ", num_cells_in_y - 2,
+                 "\033[0m");
         throw std::logic_error("inconsistent problem size");
     }
 
@@ -314,95 +314,5 @@ std::vector<double> &Grid::neighbor_recv(border_position direction) {
         return _left_neighbor_recv;
     case border_position::RIGHT:
         return _right_neighbor_recv;
-    }
-}
-
-double &Grid::neighbor_corner_send(border_position direction1, border_position direction2) {
-    switch (direction1) {
-    case border_position::TOP:
-        switch (direction2) {
-        case border_position::LEFT:
-            return _top_left_send;
-        case border_position::RIGHT:
-            return _top_right_send;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::BOTTOM:
-        switch (direction2) {
-        case border_position::LEFT:
-            return _bottom_left_send;
-        case border_position::RIGHT:
-            return _bottom_right_send;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::LEFT:
-        switch (direction2) {
-        case border_position::TOP:
-            return _top_left_send;
-        case border_position::BOTTOM:
-            return _bottom_left_send;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::RIGHT:
-        switch (direction2) {
-        case border_position::TOP:
-            return _top_right_send;
-        case border_position::BOTTOM:
-            return _bottom_right_send;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    }
-}
-
-double &Grid::neighbor_corner_recv(border_position direction1, border_position direction2) {
-    switch (direction1) {
-    case border_position::TOP:
-        switch (direction2) {
-        case border_position::LEFT:
-            return _top_left_recv;
-        case border_position::RIGHT:
-            return _top_right_recv;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::BOTTOM:
-        switch (direction2) {
-        case border_position::LEFT:
-            return _bottom_left_recv;
-        case border_position::RIGHT:
-            return _bottom_right_recv;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::LEFT:
-        switch (direction2) {
-        case border_position::TOP:
-            return _top_left_recv;
-        case border_position::BOTTOM:
-            return _bottom_left_recv;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
-    case border_position::RIGHT:
-        switch (direction2) {
-        case border_position::TOP:
-            return _top_right_recv;
-        case border_position::BOTTOM:
-            return _bottom_right_recv;
-        default:
-            MPI_Finalize();
-            throw std::runtime_error("invalid direction");
-        }
     }
 }
