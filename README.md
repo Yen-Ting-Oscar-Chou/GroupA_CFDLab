@@ -4,7 +4,7 @@ This code is known to work on all currently supported Ubuntu LTS versions (22.04
 - A recent version of the GCC compiler (>9.1). Other compilers should also work, but you may need to tweak the CMakeLists.txt file (contributions welcome). GCC 9.3, 11.2 and 13.2 are known to work.
 - CMake, to configure the build.
 - The VTK library, to generate result files. libvtk7 and libvtk9 are known to work.
-- OpenMPI (not for the skeleton, but when you implement parallelization).
+- OpenMPI.
 
 ## Build options
 By default, fluidchen is installed in DEBUG mode. To obtain full performance, you can execute cmake as
@@ -50,4 +50,4 @@ In order to use MPI, set `mpi` to `true` in the `.dat` file. Then, run the file 
 ```bash
 mpirun -n {p} ./fluidchen ../example_cases/LidDrivenCavity/LidDrivenCavity.dat
 ```
-By default, the decomposition of the spatial domain is automatically handle. If this is not desired, `iproc` and `jproc` can be specified in the `.dat` file.
+By default, the decomposition of the spatial domain is automatically handled. If this is not desired, `iproc` and `jproc` can be specified in the `.dat` file.
