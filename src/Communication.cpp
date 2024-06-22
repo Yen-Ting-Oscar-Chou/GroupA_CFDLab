@@ -52,15 +52,18 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
 
     MPI_Init(argc, argv);
     MPI_Comm_size(MPI_COMM_WORLD, &_size);
+    MPI_Comm_rank(MPI_COMM_WORLD, &_rank);
 
     if (iproc != 0 && jproc != 0 && iproc * jproc != _size) {
         eprintln("\033[1;31mError: Inconsistent processor count!\nNumber of processors: ", _size,
                  "\nNumber of processors per direction: ", iproc, ", ", jproc, "\033[0m");
+        MPI_Finalize();
         throw std::logic_error("inconsistent processor count");
     }
 
     // Division of processors in a cartesian grid
     if (iproc == 0 || jproc == 0) {
+        println("No number of processors per dimension specified. Using default values.");
         MPI_Dims_create(_size, 2, _dims.data());
     } else {
         _dims = {iproc, jproc};
@@ -77,9 +80,6 @@ void Communication::init_parallel(int *argc, char ***argv, int iproc, int jproc)
     MPI_Comm_rank(_communicator, &_rank);
     MPI_Cart_coords(_communicator, _rank, 2, _coords.data());
 
-    if (iproc == 0 || jproc == 0) {
-        println("Warning: No number of processors per dimension specified. Using default values.");
-    }
 }
 
 void Communication::finalize() { MPI_Finalize(); }
