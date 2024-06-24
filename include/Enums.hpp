@@ -28,3 +28,9 @@ enum class cell_type {
     MOVING_WALL,
     DEFAULT,
 };
+
+enum class solver_type {
+    SOR,
+    CG,
+    FFT,
+};

@@ -37,6 +37,8 @@ bool Communication::is_border(border_position position) {
         if (coord(0) == dim(0) - 1) return false;
         return true;
     }
+    eprintln("Error: Invalid border determination in Communication");
+    return false;
 }
 
 void Communication::init_serial() {

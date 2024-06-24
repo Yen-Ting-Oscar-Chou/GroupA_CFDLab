@@ -151,7 +151,7 @@ FFT::FFT(Grid &grid) {
     int x_len = grid.size_x();
     int y_len = grid.size_y();
     _fft = Matrix<double>(x_len, y_len);
-    _plan = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_RODFT00, FFTW_RODFT00, FFTW_MEASURE);
+    _plan = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT00, FFTW_REDFT00, FFTW_MEASURE);
 }
 
 FFT::~FFT() {
