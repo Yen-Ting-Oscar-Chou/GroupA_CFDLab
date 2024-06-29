@@ -253,10 +253,10 @@ void Grid::parse_geometry_file(std::string filedoc, std::vector<std::vector<int>
     // Fourth line : depth
     ss >> depth;
 
-    if (num_cells_in_x != size_x() + 2 || num_cells_in_y != size_y() + 2) {
-        eprintln(
-            "\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ", size_x() + 2,
-            ", ", size_y() + 2, "\nProblem size specified in PGM: ", num_cells_in_x, ", ", num_cells_in_y, "\033[0m");
+    if (num_cells_in_x != _domain.domain_imax + 2 || num_cells_in_y != _domain.domain_jmax + 2) {
+        eprintln("\033[1;31mError: Inconsistent problem sizes!\nProblem size specified in configuration: ",
+                 _domain.domain_imax + 2, ", ", _domain.domain_jmax + 2,
+                 "\nProblem size specified in PGM: ", num_cells_in_x, ", ", num_cells_in_y, "\033[0m");
         throw std::logic_error("inconsistent problem size");
     }
 

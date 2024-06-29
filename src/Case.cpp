@@ -112,8 +112,10 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     if (mpi) {
         Communication::init_parallel(&argn, &args, iproc, jproc);
+        println("Using MPI with ", Communication::size(), " processes.");
     } else {
         Communication::init_serial();
+        println("Using serial version.");
     }
 
     println("Using configuration file ", file_name, "...");
@@ -153,7 +155,18 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
-    _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+    
+    solver_type solver = determine_solver(); 
+    if (solver == solver_type::SOR){
+        _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+    }
+    else if (solver == solver_type::CG){
+        _pressure_solver = std::make_unique<CG>(_grid, itermax, eps);
+    }
+    else if (solver == solver_type::FFT){
+        _pressure_solver = std::make_unique<FFT>(_grid);
+    }
+    
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {
@@ -422,4 +435,38 @@ void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
     domain.jmaxb = domain.jminb + local_jmax + 2;
     domain.size_x = local_imax;
     domain.size_y = local_jmax;
+}
+
+solver_type (Case::determine_solver)(){
+    solver_type solver;
+    int solver_tag;
+    if (Communication::rank() == 0){
+        print(
+            "Choose a solver:\n",  
+            "1: SOR\n",
+            "2: CG\n",
+            "3: FFT\n",
+            "Enter the number of the type of solver that you want to use:\n"
+        );
+        std::cin >> solver_tag;
+    }
+    if (Communication::use_mpi()){
+        MPI_Bcast(&solver_tag, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    }
+    if (solver_tag == 1) {
+        solver = solver_type::SOR;
+        println("Using SOR solver.");
+    }
+    else if (solver_tag == 2) {
+        solver = solver_type::CG;
+        println("Using CG solver.");
+    }
+    else if (solver_tag == 3) {
+        solver = solver_type::FFT;
+        println("Using FFT solver.");   
+    }
+    else {
+        throw std::invalid_argument("Invalid solver choice.");
+    }
+    return solver;
 }
