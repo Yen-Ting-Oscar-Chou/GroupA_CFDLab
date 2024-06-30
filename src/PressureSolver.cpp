@@ -1,6 +1,11 @@
 #include <cmath>
 #include <math.h>
-
+//for testing and doing outputs
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+//
 #include "Communication.hpp"
 #include "PressureSolver.hpp"
 
@@ -15,6 +20,8 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     double coeff = _omega / (2.0 * (1.0 / (dx * dx) + 1.0 / (dy * dy))); // = _omega * h^2 / 4.0, if dx == dy == h
 
     double res = 0.0;
+
+    //println("(0, 0) rhs value: ", field.rs(1, 1));
     for (int n = 0; n < _max_iter; n++) {
         // Apply pressure boundary conditions
         for (auto &boundary : boundaries) {
@@ -43,9 +50,16 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         res = std::sqrt(res_glob / n_cells);
 
         // Stop if desired tolerance reached
-        if (res < _tolerance) break;
+        if (res < _tolerance) {
+            //println("(1, 25) rhs value: ", field.rs(1, 25)); 
+            //println("(1, 25) solved p value: ", field.p(1, 25)); 
+            //println("residual: ", res);
+            break;
+        }
     }
-
+    //println("(1, 25) rhs value: ", field.rs(1, 25)); 
+    //println("(1,25) solved p value: ", field.p(1, 25));
+    //println("residual: ", res);
     return res < _tolerance;
 }
 
@@ -114,8 +128,10 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
         double res_glob = Communication::reduce_sum(std::array{res_sq_loc})[0];
         res = std::sqrt(res_glob / n_cells);
 
-        if (res < _tolerance) break;
-
+        if (res < _tolerance) {
+            //println("(50, 50) solved p value: ", field.p(50, 50));
+            break;
+        }
         double beta_num = 0.;
         double beta_den = 0.;
         for (auto cell : grid.fluid_cells()) {
@@ -143,51 +159,114 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
     }
 
     Communication::communicate(grid, field.p_matrix());
-
+    //println("p(49, 49) solved p value: ", field.p(50, 50));
     return res < _tolerance;
 }
 
 FFT::FFT(Grid &grid) {
-    int x_len = grid.size_x();
-    int y_len = grid.size_y();
-    _fft = Matrix<double>(x_len, y_len);
-    _plan = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT00, FFTW_REDFT00, FFTW_MEASURE);
+    auto x_len = grid.size_x();
+    auto y_len = grid.size_y();
+    _fft = Matrix<long double>(x_len, y_len);
+    _planf = fftwl_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT10, FFTW_REDFT10, FFTW_ESTIMATE);
+    _planb = fftwl_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT01, FFTW_REDFT01, FFTW_ESTIMATE);
 }
 
 FFT::~FFT() {
-    fftw_destroy_plan(_plan);
+    fftwl_destroy_plan(_planf);
+    fftwl_destroy_plan(_planb);    
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
+    //Try to scale numbers such that fftw will not have to calculate small numbers, where it gives wrong results
+    auto now = std::chrono::system_clock::now();
+    auto now_c = std::chrono::system_clock::to_time_t(now);
+    std::tm now_tm = *std::localtime(&now_c);
+    double scale_forward = 1e+30;
+    double scale_backward = 1e-30;
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
+    //write output to file to check input vs output
+    std::stringstream filename;
+    filename << "initial_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    std::ofstream outFileInitial(filename.str());
+    for (int j = 1; j <= grid.size_y(); j++) {
+        outFileInitial << field.p(1, j) << std::endl;
+    }
+    outFileInitial.close();
+
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
-            _fft(i, j) = field.rs(i + 1, j + 1);
+            _fft(i, j) = field.rs(i + 1, j + 1) * scale_forward;
         }
     }
-
-    fftw_execute(_plan);
-
+    //print("input: rs(size_x()-2, size_y()-2): ", field.rs(grid.size_x()-2, grid.size_y()-2), ", rs(size_x()-4, size_y()-4): ", field.rs(grid.size_x()-4, grid.size_y()-4));
+    //println(",: rs(size_x()-8, size_y()): ", field.rs(grid.size_x()-8, grid.size_y()));
+    //TODO: try using "new-array execute" instead of "execute" to reuse the same MEASURED plan,
+    //for better performance
+    fftwl_execute(_planf);
+    // Modify original git code to follow:
+    // https://math.stackexchange.com/questions/1809871/solve-poisson-equation-using-fft
+    /*
+    auto Lx = grid.dx() * (grid.size_x() - 1); // local x grid length
+    auto Ly = grid.dy() * (grid.size_y() - 1); // local y grid length
+    long double k1;
+    long double k2;
+    long double denominator;
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
-            auto n1 = 2 * M_PI * (i + 1) / grid.dx();
-            auto n2 = 2 * M_PI * (j + 1) / grid.dy();
-            _fft(i, j) /= -n1 * n1 - n2 * n2;
+            k1 = 2 * M_PI * i / Lx;
+            k2 = 2 * M_PI * j / Ly;
+            denominator = - k1 * k1 - k2 * k2;
+            _fft(i, j) /=  denominator;
         }
     }
+    // 0 frequency yields flat line as "wave"
+    _fft(0, 0) = 0.0; 
+    */
+    fftwl_execute(_planb);
 
-    fftw_execute(_plan);
-
+    //normalization following N scaling text in official fftw documentation
+    //Scale factor for REDT10 / REDFT01
+    auto n1 = 2.0 * grid.size_x();
+    auto n2 = 2.0 * grid.size_y();
+    //println("(0, 0) pre-scaling solved _fft value: ", _fft(0, 0));
+    auto scale_factor = n1 * n2;
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            _fft(i, j) /= scale_factor;
+            _fft(i,j) *= scale_backward;
+        }
+    }
+    //write _fft to p
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             field.p(i + 1, j + 1) = _fft(i, j);
         }
     }
+    //write output to file to check input vs output
+    std::stringstream filename_out;
+    filename_out << "transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    std::ofstream outFileTransformed(filename_out.str());
+    for (int j = 1; j <= grid.size_y(); j++) {
+        outFileTransformed << field.p(1, j) << std::endl;
+    }
+    outFileTransformed.close();
+    //print("inverse: p(size_x()-2, size_y()-2): ", field.p(grid.size_x()-2, grid.size_y()-2), ", p(size_x()-4, size_y()-4): ", field.p(grid.size_x()-4, grid.size_y()-4));
+    //println(", p(size_x()-8, size_y()): ", field.p(grid.size_x()-8, grid.size_y()));
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
-
+    double rloc = 0.0;
+    
+    //Calculate residual
+    for (auto currentCell : grid.fluid_cells()) {
+        int i = currentCell->i();
+        int j = currentCell->j();
+        double val = Discretization::laplacian(field.p_matrix(), i, j) - field.rs(i, j);
+        rloc += (val * val);
+    }
+    //println("res: ", std:: sqrt(rloc/(grid.size_x()*grid.size_y())));
+    
     return true;
 }

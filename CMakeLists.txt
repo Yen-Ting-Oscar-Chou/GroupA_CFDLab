@@ -20,7 +20,7 @@ add_executable(fluidchen ${files})
 # find_package(MPI)
 # Require a package
 find_package(MPI REQUIRED)
-find_package(fftw3 REQUIRED)
+find_package(fftw3l REQUIRED)
 # Find a package with different components e.g. BOOST
 # find_package(Boost COMPONENTS filesystem REQUIRED)
 
@@ -33,14 +33,14 @@ include(${VTK_USE_FILE})
 target_include_directories(fluidchen PUBLIC include)
 
 # Add Compiler warnings (Try to write clean code!)
+# use long double precision for fftw: -lfftw3l
 target_compile_options(fluidchen PRIVATE -Wall -Wextra -g)
 
 # if you use external libraries you have to link them like
 target_link_libraries(fluidchen PRIVATE MPI::MPI_CXX)
 target_link_libraries(fluidchen PRIVATE ${VTK_LIBRARIES})
 target_link_libraries(fluidchen PRIVATE ${VTK_LIBRARIES})
-target_link_libraries(fluidchen PRIVATE fftw3)
-
+target_link_libraries(fluidchen PRIVATE fftw3l)
 
 # If you write tests, you can include your subdirectory (in this case tests) as done here
 # Testing
