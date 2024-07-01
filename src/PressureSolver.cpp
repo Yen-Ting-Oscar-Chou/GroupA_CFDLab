@@ -205,16 +205,17 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
-    /*
+    
     //write output to file to check input vs output
     std::stringstream filename;
+    int x_slice = 25;
     filename << "fft_initial_rs_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileInitial(filename.str());
     for (int j = 1; j <= grid.size_y(); j++) {
-        outFileInitial << field.rs(25, j) << std::endl;
+        outFileInitial << field.rs(x_slice, j) << std::endl;
     }
     outFileInitial.close();
-    */
+    
     double rs_sum = 0.0;
     //initialize _fft matrix with rs values (minus constant)
     for (int j = 0; j < grid.size_y(); j++) {
@@ -237,6 +238,7 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     long double k1;
     long double k2;
     long double denominator;
+    
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             k1 = - M_PI * M_PI * i * i / (Lx * Lx);
@@ -245,8 +247,9 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             _fft(i, j) /=  denominator;
         }
     }
-    _fft(0, 0) = 0.0;
-    // 0 frequency yields flat line as "wave"
+    
+    //0th frequency explicit solution
+    _fft(0, 0) = 4 * rs_sum;
     
     fftwl_execute(_planb);
 
@@ -256,14 +259,11 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     auto n2 = 2.0 * grid.size_y();
     //println("(0, 0) pre-scaling solved _fft value: ", _fft(0, 0));
     auto scale_factor = n1 * n2;
-    double fft_sum = 0.0;    
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             _fft(i, j) /= scale_factor;
-            fft_sum += _fft(i, j);
         }
     }
-    double sum_difference = rs_sum - fft_sum;  
     //write _fft to p
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
@@ -275,7 +275,7 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     filename_out << "fft_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileTransformed(filename_out.str());
     for (int j = 1; j <= grid.size_y(); j++) {
-        outFileTransformed << field.p(25, j) << std::endl;
+        outFileTransformed << field.p(x_slice, j) << std::endl;
     }
     outFileTransformed.close();
     //print("inverse: p(size_x()-2, size_y()-2): ", field.p(grid.size_x()-2, grid.size_y()-2), ", p(size_x()-4, size_y()-4): ", field.p(grid.size_x()-4, grid.size_y()-4));
@@ -284,7 +284,6 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         boundary->applyPressure(field);
     }
     double rloc = 0.0;
-    
     //Calculate residual
     for (auto currentCell : grid.fluid_cells()) {
         int i = currentCell->i();
