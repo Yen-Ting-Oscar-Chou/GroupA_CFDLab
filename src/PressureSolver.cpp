@@ -18,8 +18,18 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     double dy = grid.dy();
 
     double coeff = _omega / (2.0 * (1.0 / (dx * dx) + 1.0 / (dy * dy))); // = _omega * h^2 / 4.0, if dx == dy == h
-
     double res = 0.0;
+
+    //test
+    auto now = std::chrono::system_clock::now();
+    auto now_c = std::chrono::system_clock::to_time_t(now);
+    std::tm now_tm = *std::localtime(&now_c);
+    std::stringstream filename;
+    filename << "sor_initial_rs_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    std::ofstream outFileInitial(filename.str());
+    for (int j = 1; j <= grid.size_y(); j++) {
+        outFileInitial << field.rs(25, j) << std::endl;
+    }
 
     //println("(0, 0) rhs value: ", field.rs(1, 1));
     for (int n = 0; n < _max_iter; n++) {
@@ -51,15 +61,25 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 
         // Stop if desired tolerance reached
         if (res < _tolerance) {
-            //println("(1, 25) rhs value: ", field.rs(1, 25)); 
-            //println("(1, 25) solved p value: ", field.p(1, 25)); 
-            //println("residual: ", res);
+            //write output to file to check input vs output
+            std::stringstream filename_out;
+            filename_out << "sor_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+            std::ofstream outFileTransformed(filename_out.str());
+            for (int j = 1; j <= grid.size_y(); j++) {
+                outFileTransformed << field.p(25, j) << std::endl;
+            }
+            outFileTransformed.close();
             break;
         }
     }
-    //println("(1, 25) rhs value: ", field.rs(1, 25)); 
-    //println("(1,25) solved p value: ", field.p(1, 25));
-    //println("residual: ", res);
+    //write output to file to check input vs output
+    std::stringstream filename_out;
+    filename_out << "sor_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    std::ofstream outFileTransformed(filename_out.str());
+    for (int j = 1; j <= grid.size_y(); j++) {
+        outFileTransformed << field.p(25, j) << std::endl;
+    }
+    outFileTransformed.close();
     return res < _tolerance;
 }
 
@@ -177,29 +197,33 @@ FFT::~FFT() {
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
-    //Try to scale numbers such that fftw will not have to calculate small numbers, where it gives wrong results
+    //output file timestamp for naming
     auto now = std::chrono::system_clock::now();
     auto now_c = std::chrono::system_clock::to_time_t(now);
     std::tm now_tm = *std::localtime(&now_c);
-    double scale_forward = 1e+30;
-    double scale_backward = 1e-30;
+
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
+    /*
     //write output to file to check input vs output
     std::stringstream filename;
-    filename << "initial_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    filename << "fft_initial_rs_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileInitial(filename.str());
     for (int j = 1; j <= grid.size_y(); j++) {
-        outFileInitial << field.p(1, j) << std::endl;
+        outFileInitial << field.rs(25, j) << std::endl;
     }
     outFileInitial.close();
-
+    */
+    double rs_sum = 0.0;
+    //initialize _fft matrix with rs values (minus constant)
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
-            _fft(i, j) = field.rs(i + 1, j + 1) * scale_forward;
+            _fft(i, j) = field.rs(i + 1, j + 1);
+            rs_sum += field.rs(i + 1, j + 1);
         }
     }
+    
     //print("input: rs(size_x()-2, size_y()-2): ", field.rs(grid.size_x()-2, grid.size_y()-2), ", rs(size_x()-4, size_y()-4): ", field.rs(grid.size_x()-4, grid.size_y()-4));
     //println(",: rs(size_x()-8, size_y()): ", field.rs(grid.size_x()-8, grid.size_y()));
     //TODO: try using "new-array execute" instead of "execute" to reuse the same MEASURED plan,
@@ -207,7 +231,7 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     fftwl_execute(_planf);
     // Modify original git code to follow:
     // https://math.stackexchange.com/questions/1809871/solve-poisson-equation-using-fft
-    /*
+    
     auto Lx = grid.dx() * (grid.size_x() - 1); // local x grid length
     auto Ly = grid.dy() * (grid.size_y() - 1); // local y grid length
     long double k1;
@@ -215,15 +239,15 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     long double denominator;
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
-            k1 = 2 * M_PI * i / Lx;
-            k2 = 2 * M_PI * j / Ly;
-            denominator = - k1 * k1 - k2 * k2;
+            k1 = - M_PI * M_PI * i * i / (Lx * Lx);
+            k2 = - M_PI * M_PI * j * j / (Ly * Ly);
+            denominator = k1 + k2;
             _fft(i, j) /=  denominator;
         }
     }
+    _fft(0, 0) = 0.0;
     // 0 frequency yields flat line as "wave"
-    _fft(0, 0) = 0.0; 
-    */
+    
     fftwl_execute(_planb);
 
     //normalization following N scaling text in official fftw documentation
@@ -232,12 +256,14 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     auto n2 = 2.0 * grid.size_y();
     //println("(0, 0) pre-scaling solved _fft value: ", _fft(0, 0));
     auto scale_factor = n1 * n2;
+    double fft_sum = 0.0;    
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             _fft(i, j) /= scale_factor;
-            _fft(i,j) *= scale_backward;
+            fft_sum += _fft(i, j);
         }
     }
+    double sum_difference = rs_sum - fft_sum;  
     //write _fft to p
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
@@ -246,10 +272,10 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     }
     //write output to file to check input vs output
     std::stringstream filename_out;
-    filename_out << "transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
+    filename_out << "fft_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileTransformed(filename_out.str());
     for (int j = 1; j <= grid.size_y(); j++) {
-        outFileTransformed << field.p(1, j) << std::endl;
+        outFileTransformed << field.p(25, j) << std::endl;
     }
     outFileTransformed.close();
     //print("inverse: p(size_x()-2, size_y()-2): ", field.p(grid.size_x()-2, grid.size_y()-2), ", p(size_x()-4, size_y()-4): ", field.p(grid.size_x()-4, grid.size_y()-4));
@@ -266,7 +292,7 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         double val = Discretization::laplacian(field.p_matrix(), i, j) - field.rs(i, j);
         rloc += (val * val);
     }
-    //println("res: ", std:: sqrt(rloc/(grid.size_x()*grid.size_y())));
+    println("res: ", std:: sqrt(rloc/(grid.size_x() * grid.size_y())));
     
     return true;
 }
