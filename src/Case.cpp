@@ -128,6 +128,9 @@ Case::Case(std::string file_name, int argn, char **args) {
         Communication::init_parallel(&argn, &args, iproc, jproc);
         println("Using MPI with ", Communication::size(), " processes.");
     } else {
+        if (iproc != 0 || jproc != 0) {
+            eprintln("\033[1;33mWarning: Number of processors specified, but MPI disabled.\033[0m");
+        }
         Communication::init_serial();
         println("Using serial version.");
     }

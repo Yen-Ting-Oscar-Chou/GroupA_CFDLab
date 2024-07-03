@@ -4,7 +4,7 @@ This code is known to work on all currently supported Ubuntu LTS versions (22.04
 - A recent version of the GCC compiler (>9.1). Other compilers should also work, but you may need to tweak the CMakeLists.txt file (contributions welcome). GCC 9.3, 11.2 and 13.2 are known to work.
 - CMake, to configure the build.
 - The VTK library, to generate result files. libvtk7 and libvtk9 are known to work.
-- OpenMPI (not for the skeleton, but when you implement parallelization).
+- OpenMPI.
 
 ## Build options
 By default, fluidchen is installed in DEBUG mode. To obtain full performance, you can execute cmake as
@@ -44,6 +44,17 @@ Process finished with exit code 0
 
 In order to use variable time stepping, set `dt` to 0.
 
-The linear solver for the pressure poisson equation can be specified using the `solver` option. Possible variants are:
+
+## MPI
+In order to use MPI, set `mpi` to `true` in the `.dat` file. Then, run the file with `p` processors using
+```bash
+mpirun -n {p} ./fluidchen ../example_cases/LidDrivenCavity/LidDrivenCavity.dat
+```
+By default, the decomposition of the spatial domain is automatically handled. If this is not desired, `iproc` and `jproc` can be specified in the `.dat` file.
+
+
+## Linear solver
+In order to switch the linear solver, set `solver`. The options are:
 - `sor`: successive over-relaxation
-- 
+- `cg`: conjugate gradient
+- `fft`: fast-fourier transform
