@@ -43,3 +43,7 @@ Process finished with exit code 0
 ```
 
 In order to use variable time stepping, set `dt` to 0.
+
+The linear solver for the pressure poisson equation can be specified using the `solver` option. Possible variants are:
+- `sor`: successive over-relaxation
+- 
