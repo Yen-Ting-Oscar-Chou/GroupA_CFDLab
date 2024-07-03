@@ -140,3 +140,5 @@ Matrix<double> &Fields::p_matrix() { return _P; }
 double Fields::dt() const { return _dt; }
 
 bool Fields::energy_eq() const { return _energy_eq; }
+
+Matrix<double> &Fields::rs_matrix() { return _RS; }

@@ -148,46 +148,70 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
 }
 
 FFT::FFT(Grid &grid) {
-    int x_len = grid.size_x();
-    int y_len = grid.size_y();
-    _fft = Matrix<double>(x_len, y_len);
-    _plan = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT00, FFTW_REDFT00, FFTW_MEASURE);
+    _fft_x = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
+    _fft_k = Matrix<std::complex<double>>(grid.size_x() + 2, grid.size_y() + 2);
+    _plan_forward = fftw_plan_dft_r2c_2d(grid.size_x() + 2, grid.size_y() + 2, _fft_x.data(),
+                                         reinterpret_cast<fftw_complex *>(_fft_k.data()), FFTW_MEASURE);
+    _plan_backward = fftw_plan_dft_c2r_2d(grid.size_x() + 2, grid.size_y() + 2,
+                                          reinterpret_cast<fftw_complex *>(_fft_k.data()), _fft_x.data(), FFTW_MEASURE);
 }
 
 FFT::~FFT() {
-    fftw_destroy_plan(_plan);
+    fftw_destroy_plan(_plan_forward);
+    fftw_destroy_plan(_plan_backward);
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
+    _fft_x = field.rs_matrix();
+
+    fftw_execute(_plan_forward);
+
+    auto Lx = grid.dx() * (grid.size_x() + 2);
+    auto Ly = grid.dy() * (grid.size_y() + 2);
+
+    for (int j = 0; j < grid.size_y() + 2; j++) {
+        for (int i = 0; i < grid.size_x() + 2; i++) {
+            double kx = i;
+            if (i >= (grid.size_x() + 2) / 2) kx = i - (grid.size_x() + 2);
+            kx /= grid.size_x() + 2;
+
+            double ky = j;
+            if (j >= (grid.size_y() + 2) / 2) ky = j - (grid.size_y() + 2);
+            ky /= grid.size_y() + 2;
+
+            double n1 = 2 * (std::cos(2. * M_PI * kx / Lx) - 1) / (grid.dx() * grid.dx());
+            double n2 = 2 * (std::cos(2. * M_PI * ky / Ly) - 1) / (grid.dy() * grid.dy());
+            _fft_k(i, j) /= n1 + n2;
+        }
+    }
+    _fft_k(0, 0) = 0;
+
+    for (int i = 0; i < grid.size_x() + 1; i++) {
+        println("i = ", i, ": ", _fft_k(i, 0));
+    }
+
+    fftw_execute(_plan_backward);
+
+    for (int j = 0; j < grid.size_y() + 2; j++) {
+        for (int i = 0; i < grid.size_x() + 2; i++) {
+            field.p(i, j) = _fft_x(i, j) / (4 * (grid.size_x() + 2) * (grid.size_y() + 2));
+        }
+    }
+
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
-    for (int j = 0; j < grid.size_y(); j++) {
-        for (int i = 0; i < grid.size_x(); i++) {
-            _fft(i, j) = field.rs(i + 1, j + 1);
-        }
+
+    double rloc = 0.0;
+    for (auto currentCell : grid.fluid_cells()) {
+        int i = currentCell->i();
+        int j = currentCell->j();
+        double val = Discretization::laplacian(_fft_x, i, j) - field.rs(i, j);
+        rloc += (val * val);
     }
 
-    fftw_execute(_plan);
-
-    for (int j = 0; j < grid.size_y(); j++) {
-        for (int i = 0; i < grid.size_x(); i++) {
-            auto n1 = 2 * M_PI * (i + 1) / grid.dx();
-            auto n2 = 2 * M_PI * (j + 1) / grid.dy();
-            _fft(i, j) /= -n1 * n1 - n2 * n2;
-        }
-    }
-
-    fftw_execute(_plan);
-
-    for (int j = 0; j < grid.size_y(); j++) {
-        for (int i = 0; i < grid.size_x(); i++) {
-            field.p(i + 1, j + 1) = _fft(i, j);
-        }
-    }
-    for (auto &boundary : boundaries) {
-        boundary->applyPressure(field);
-    }
+    double res = std::sqrt(rloc / grid.fluid_cells().size());
+    println("res: ", res);
 
     return true;
 }
