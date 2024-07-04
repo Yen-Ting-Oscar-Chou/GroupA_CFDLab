@@ -115,8 +115,6 @@ Case::Case(std::string file_name, int argn, char **args) {
                         solver = solver_type::CG;
                     } else if (temp == "fft" || temp == "FFT") {
                         solver = solver_type::FFT;
-                    } else {
-                        println("Warning: Invalid linear solver ", temp, ". Falling back to SOR.");
                     }
                 }
             }
@@ -173,14 +171,18 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
 
+
     switch (solver) {
     case solver_type::SOR:
+        println("Using SOR solver.");
         _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
         break;
     case solver_type::CG:
+        println("Using CG solver.");
         _pressure_solver = std::make_unique<CG>(_grid, itermax, eps);
         break;
     case solver_type::FFT:
+        println("Using FFT solver.");
         _pressure_solver = std::make_unique<FFT>(_grid);
         break;
     }
