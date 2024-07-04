@@ -1,0 +1,4 @@
+Benchmark 1: mpirun -n 6 cmake-build-release/fluidchen example_cases/NaturalConvection/NaturalConvection_a.dat
+  Time (mean ± σ):      3.202 s ±  0.007 s    [User: 12.180 s, System: 0.574 s]
+  Range (min … max):    3.190 s …  3.216 s    10 runs
+ 

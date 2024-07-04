@@ -1,0 +1,4 @@
+Benchmark 1: mpirun -n 2 cmake-build-release/fluidchen example_cases/LidDrivenCavity/LidDrivenCavity.dat
+  Time (mean ± σ):      3.768 s ±  0.007 s    [User: 5.216 s, System: 0.203 s]
+  Range (min … max):    3.762 s …  3.783 s    10 runs
+ 
