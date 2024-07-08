@@ -1,6 +1,12 @@
 #include <cmath>
 #include <math.h>
-
+//for testing and doing outputs
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <thread>
+//
 #include "Communication.hpp"
 #include "PressureSolver.hpp"
 
@@ -13,8 +19,8 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     double dy = grid.dy();
 
     double coeff = _omega / (2.0 * (1.0 / (dx * dx) + 1.0 / (dy * dy))); // = _omega * h^2 / 4.0, if dx == dy == h
-
     double res = 0.0;
+
     for (int n = 0; n < _max_iter; n++) {
         // Apply pressure boundary conditions
         for (auto &boundary : boundaries) {
@@ -41,11 +47,9 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 
         auto res_glob = Communication::reduce_sum(std::array{rloc})[0];
         res = std::sqrt(res_glob / n_cells);
-
         // Stop if desired tolerance reached
         if (res < _tolerance) break;
     }
-
     return res < _tolerance;
 }
 
@@ -143,75 +147,79 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
     }
 
     Communication::communicate(grid, field.p_matrix());
-
     return res < _tolerance;
 }
 
 FFT::FFT(Grid &grid) {
-    _fft_x = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
-    _fft_k = Matrix<std::complex<double>>(grid.size_x() + 2, grid.size_y() + 2);
-    _plan_forward = fftw_plan_dft_r2c_2d(grid.size_x() + 2, grid.size_y() + 2, _fft_x.data(),
-                                         reinterpret_cast<fftw_complex *>(_fft_k.data()), FFTW_MEASURE);
-    _plan_backward = fftw_plan_dft_c2r_2d(grid.size_x() + 2, grid.size_y() + 2,
-                                          reinterpret_cast<fftw_complex *>(_fft_k.data()), _fft_x.data(), FFTW_MEASURE);
+    auto x_len = grid.size_x();
+    auto y_len = grid.size_y();
+    _fft = Matrix<long double>(x_len, y_len);
+    _planf = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT10, FFTW_REDFT10, FFTW_ESTIMATE);
+    _planb = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT01, FFTW_REDFT01, FFTW_ESTIMATE);
 }
 
 FFT::~FFT() {
-    fftw_destroy_plan(_plan_forward);
-    fftw_destroy_plan(_plan_backward);
+    fftw_destroy_plan(_planf);
+    fftw_destroy_plan(_planb);    
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
-    _fft_x = field.rs_matrix();
-
-    fftw_execute(_plan_forward);
-
-    auto Lx = grid.dx() * (grid.size_x() + 2);
-    auto Ly = grid.dy() * (grid.size_y() + 2);
-
-    for (int j = 0; j < grid.size_y() + 2; j++) {
-        for (int i = 0; i < grid.size_x() + 2; i++) {
-            double kx = i;
-            if (i >= (grid.size_x() + 2) / 2) kx = i - (grid.size_x() + 2);
-            kx /= grid.size_x() + 2;
-
-            double ky = j;
-            if (j >= (grid.size_y() + 2) / 2) ky = j - (grid.size_y() + 2);
-            ky /= grid.size_y() + 2;
-
-            double n1 = 2 * (std::cos(2. * M_PI * kx / Lx) - 1) / (grid.dx() * grid.dx());
-            double n2 = 2 * (std::cos(2. * M_PI * ky / Ly) - 1) / (grid.dy() * grid.dy());
-            _fft_k(i, j) /= n1 + n2;
-        }
-    }
-    _fft_k(0, 0) = 0;
-
-    for (int i = 0; i < grid.size_x() + 1; i++) {
-        println("i = ", i, ": ", _fft_k(i, 0));
-    }
-
-    fftw_execute(_plan_backward);
-
-    for (int j = 0; j < grid.size_y() + 2; j++) {
-        for (int i = 0; i < grid.size_x() + 2; i++) {
-            field.p(i, j) = _fft_x(i, j) / (4 * (grid.size_x() + 2) * (grid.size_y() + 2));
-        }
-    }
 
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
+    
+    //initialize _fft matrix with rs values
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            _fft(i, j) = field.rs(i + 1, j + 1);
+        }
+    }
+    fftw_execute(_planf);
+    
+    long double Lx = grid.dx() * grid.size_x(); // local x grid length
+    long double Ly = grid.dy() * grid.size_y(); // local y grid length
+    long double k1;
+    long double k2;
+    long double denominator;
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            k1 = - M_PI * M_PI * i * i / (Lx * Lx);
+            k2 = - M_PI * M_PI * j * j / (Ly * Ly);
+            denominator = k1 + k2;
+            _fft(i, j) /=  denominator;
+        }
+    }
+    //0th frequency explicit solution
+    _fft(0, 0) = 0.0;
 
+    fftw_execute(_planb);
+    //normalization following N scaling text in official fftw documentation
+    //Scale factor for REDT10 / REDFT01
+    long double n1 = 2.0 * grid.size_x();
+    long double n2 = 2.0 * grid.size_y();
+    long double scale_factor = n1 * n2;
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            _fft(i, j) /= scale_factor;
+        }
+    }
+    //write _fft to p
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            field.p(i + 1, j + 1) = _fft(i, j);
+        }
+    }
+    for (auto &boundary : boundaries) {
+        boundary->applyPressure(field);
+    }
     double rloc = 0.0;
+    //Calculate residual
     for (auto currentCell : grid.fluid_cells()) {
         int i = currentCell->i();
         int j = currentCell->j();
-        double val = Discretization::laplacian(_fft_x, i, j) - field.rs(i, j);
+        double val = Discretization::laplacian(field.p_matrix(), i, j) - field.rs(i, j);
         rloc += (val * val);
     }
-
-    double res = std::sqrt(rloc / grid.fluid_cells().size());
-    println("res: ", res);
-
     return true;
 }
