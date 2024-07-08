@@ -20,23 +20,22 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 
     double coeff = _omega / (2.0 * (1.0 / (dx * dx) + 1.0 / (dy * dy))); // = _omega * h^2 / 4.0, if dx == dy == h
     double res = 0.0;
-    /*
+    
     //test
-    int x_slice = 49;
+    int y_slice = grid.size_y();
     auto now = std::chrono::system_clock::now();
     auto now_c = std::chrono::system_clock::to_time_t(now);
     std::tm now_tm = *std::localtime(&now_c);
     std::stringstream filename;
     filename << "sor_initial_rs_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileInitial(filename.str());
-    println(grid.size_y());
-    for (int j = 1; j <= grid.size_y(); j++) {
-        outFileInitial << field.rs(x_slice, j) << std::endl;
+    for (int i = 1; i <= grid.size_x(); i++) {
+        outFileInitial << field.rs(i, y_slice) << std::endl;
     }
     //_max_iter changed to get converged output for testing against fft
     _max_iter = 10000;
     //println("(0, 0) rhs value: ", field.rs(1, 1));
-    */
+    
     for (int n = 0; n < _max_iter; n++) {
         // Apply pressure boundary conditions
         for (auto &boundary : boundaries) {
@@ -65,14 +64,15 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         res = std::sqrt(res_glob / n_cells);
 
         // Stop if desired tolerance reached
+        _tolerance = 1e-6;
         if (res < _tolerance) {
-            /*
+            
             //write output to file to check input vs output
             std::stringstream filename_out;
             filename_out << "sor_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
             std::ofstream outFileTransformed(filename_out.str());
-            for (int j = 1; j <= grid.size_y(); j++) {
-                outFileTransformed << field.p(x_slice, j) << std::endl;
+            for (int i = 1; i <= grid.size_x(); i++) {
+                outFileTransformed << field.p(i, y_slice) << std::endl;
             }
             outFileTransformed.close();
             println("sor converged");
@@ -82,24 +82,24 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
                     p_sum += field.p(i + 1, j + 1);
                 }
             }
-            println("sor p sum: ", p_sum);
+            //println("sor p sum: ", p_sum);
             std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-            */
+            
             break;
         }
     }
-    /*
+    
     //write output to file to check input vs output
     std::stringstream filename_out;
     filename_out << "sor_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileTransformed(filename_out.str());
-    for (int j = 1; j <= grid.size_y(); j++) {
-        outFileTransformed << field.p(x_slice, j) << std::endl;
+    for (int i = 1; i <= grid.size_x(); i++) {
+        outFileTransformed << field.p(i, y_slice) << std::endl;
     }
     outFileTransformed.close();
     println("sor did not converge");
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-    */
+    
     return res < _tolerance;
 }
 
@@ -217,18 +217,17 @@ FFT::~FFT() {
 }
 
 bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
-    /*
+    
     //output file timestamp for naming
     auto now = std::chrono::system_clock::now();
     auto now_c = std::chrono::system_clock::to_time_t(now);
     std::tm now_tm = *std::localtime(&now_c);
-*/
+
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
     
     //write output to file to check input vs output
-    /*
     int y_slice = grid.size_y();
     
     std::stringstream filename;
@@ -238,7 +237,7 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         outFileInitial << field.rs(i, y_slice) << std::endl;
     }
     outFileInitial.close();
-    */
+    
     //initialize _fft matrix with rs values
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
@@ -249,27 +248,38 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     //TODO: try using "new-array execute" instead of "execute" to reuse the same MEASURED plan,
     //for better performance
     fftwl_execute(_planf);
-    // Modify original git code to follow:
-    // https://math.stackexchange.com/questions/1809871/solve-poisson-equation-using-fft
     
-    long double Lx = grid.dx() * (grid.size_x() - 1.0); // local x grid length
-    long double Ly = grid.dy() * (grid.size_y() - 1.0); // local y grid length
+    long double Lx = grid.dx() * grid.size_x(); // local x grid length
+    long double Ly = grid.dy() * grid.size_y(); // local y grid length
     long double k1;
     long double k2;
     long double denominator;
-    
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             k1 = - M_PI * M_PI * i * i / (Lx * Lx);
             k2 = - M_PI * M_PI * j * j / (Ly * Ly);
+            //k1 = 2 * (std::cos(2 * M_PI * i / grid.size_x()) - 1) / (grid.dx() * grid.dx());
+            //k2 = 2 * (std::cos(2 * M_PI * j / grid.size_y()) - 1) / (grid.dy() * grid.dy());
             denominator = k1 + k2;
             _fft(i, j) /=  denominator;
         }
     }
     //0th frequency explicit solution
     _fft(0, 0) = 0.0;
-    fftwl_execute(_planb);
 
+    //output frequencies
+    std::ofstream outFile_freqeuncies("fft_frequencies_output.csv");
+    for (int j = 0; j < grid.size_y(); j++) {
+        for (int i = 0; i < grid.size_x(); i++) {
+            outFile_freqeuncies << _fft(i, j);
+            if (i < grid.size_x() - 1) outFile_freqeuncies << ", "; // Separate values in the same row
+        }
+        outFile_freqeuncies << std::endl; // New line for each row
+    }
+    outFile_freqeuncies.close();
+
+    fftwl_execute(_planb);
+    
     //normalization following N scaling text in official fftw documentation
     //Scale factor for REDT10 / REDFT01
     long double n1 = 2.0 * grid.size_x();
@@ -286,16 +296,16 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
             field.p(i + 1, j + 1) = _fft(i, j);
         }
     }
-    /*
+    
     //write output to file to check input vs output
     std::stringstream filename_out;
     filename_out << "fft_transformed_p_slice_" << std::put_time(&now_tm, "%Y%m%d_%H%M%S") << ".txt";
     std::ofstream outFileTransformed(filename_out.str());
     for (int i = 1; i <= grid.size_x(); i++) {
-        outFileInitial << field.rs(i, y_slice) << std::endl;
+        outFileTransformed << field.p(i, y_slice) << std::endl;
     }
     outFileTransformed.close();
-    */
+    
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
@@ -308,6 +318,6 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
         rloc += (val * val);
     }
     println("res: ", std:: sqrt(rloc/(grid.size_x() * grid.size_y())));
-    //std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
     return true;
 }
