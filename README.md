@@ -5,6 +5,7 @@ This code is known to work on all currently supported Ubuntu LTS versions (22.04
 - CMake, to configure the build.
 - The VTK library, to generate result files. libvtk7 and libvtk9 are known to work.
 - OpenMPI.
+- FFTW3.
 
 ## Build options
 By default, fluidchen is installed in DEBUG mode. To obtain full performance, you can execute cmake as
