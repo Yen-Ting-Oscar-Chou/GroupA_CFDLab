@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Communication.hpp"
 #include "Datastructures.hpp"
 #include "Discretization.hpp"
 #include "Grid.hpp"

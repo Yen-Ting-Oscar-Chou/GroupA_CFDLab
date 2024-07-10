@@ -17,6 +17,7 @@ namespace filesystem = std::filesystem;
 #include <vtkTuple.h>
 
 #include "Case.hpp"
+#include "Communication.hpp"
 #include "Enums.hpp"
 
 Case::Case(std::string file_name, int argn, char **args) {
@@ -37,6 +38,9 @@ Case::Case(std::string file_name, int argn, char **args) {
     double dt{};                       /* time step */
     int imax{};                        /* number of cells x-direction */
     int jmax{};                        /* number of cells y-direction */
+    bool mpi{};                        /* whether to use MPI */
+    int iproc{};                       /* number of processors x-direction */
+    int jproc{};                       /* number of processors y-direction */
     double gamma{};                    /* uppwind differencing factor */
     double omg{};                      /* relaxation factor */
     double tau{};                      /* safety factor for time step */
@@ -47,8 +51,6 @@ Case::Case(std::string file_name, int argn, char **args) {
     double beta{};                     /* thermal extension coefficient */
     int num_walls{};                   /* number of walls */
     std::map<int, double> wall_temp{}; /* wall temperatures */
-
-    std::cout << "Reading in file " << file_name << "...\n";
 
     if (file.is_open()) {
 
@@ -81,6 +83,15 @@ Case::Case(std::string file_name, int argn, char **args) {
                 if (var == "itermax") file >> itermax;
                 if (var == "imax") file >> imax;
                 if (var == "jmax") file >> jmax;
+                if (var == "mpi") {
+                    std::string temp{};
+                    file >> temp;
+                    if (temp == "on" || temp == "true") {
+                        mpi = true;
+                    }
+                }
+                if (var == "iproc") file >> iproc;
+                if (var == "jproc") file >> jproc;
                 if (var == "geo_file") file >> _geom_name;
                 if (var == "num_walls") file >> num_walls;
                 if (var == "energy_eq") {
@@ -88,8 +99,6 @@ Case::Case(std::string file_name, int argn, char **args) {
                     file >> temp;
                     if (temp == "on" || temp == "true") {
                         energy_eq = true;
-                    } else {
-                        energy_eq = false;
                     }
                 }
                 if (var.rfind("wall_temp_", 0) == 0) {
@@ -101,12 +110,28 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
     file.close();
 
+    if (mpi) {
+        Communication::init_parallel(&argn, &args, iproc, jproc);
+    } else {
+        if (iproc != 0 || jproc != 0) {
+            eprintln("\033[1;33mWarning: Number of processors specified, but MPI disabled.\033[0m");
+        }
+        Communication::init_serial();
+    }
+
+    println("Using configuration file ", file_name, "...");
+
+    if (Communication::size() > 1) {
+        println("Using ", Communication::size(), " MPI processes with dimensions (", Communication::dim(0), ", ",
+                Communication::dim(1), ").");
+    }
+
     std::map<int, double> wall_vel;
     if (_geom_name == "NONE") {
-        std::cout << "No geometry file specified. Using lid-driven cavity.\n";
+        println("No geometry file specified. Using lid-driven cavity.");
         wall_vel.insert(std::pair<int, double>(LidDrivenCavity::moving_wall_id, LidDrivenCavity::wall_velocity));
     } else {
-        std::cout << "Reading geometry file " << _geom_name << "...\n";
+        println("Reading geometry file ", _geom_name, "...");
     }
 
     // Set file names for geometry file and output directory
@@ -118,22 +143,20 @@ Case::Case(std::string file_name, int argn, char **args) {
     domain.dy = ylength / static_cast<double>(jmax);
     domain.domain_imax = imax;
     domain.domain_jmax = jmax;
-
     build_domain(domain, imax, jmax);
 
     _grid = Grid(_geom_name, domain);
-    _field = Fields(nu, alpha, beta, GX, GY, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI, PI, TI);
+    _field = Fields(nu, alpha, beta, GX, GY, dt, tau, _grid.domain().size_x, _grid.domain().size_y, energy_eq, UI, VI,
+                    PI, TI);
 
     if (dt == 0.) {
-        std::cout << "Using variable time stepping.\n";
+        println("Using variable time stepping.");
     } else {
-        std::cout << "Using time step " << dt << ".\n";
+        println("Using time step ", dt, ".");
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
-    _pressure_solver = std::make_unique<SOR>(omg);
-    _max_iter = itermax;
-    _tolerance = eps;
+    _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {
@@ -143,14 +166,13 @@ Case::Case(std::string file_name, int argn, char **args) {
         _boundaries.push_back(std::make_unique<OutflowBoundary>(_grid.outflow_cells()));
     }
     if (not _grid.moving_wall_cells().empty()) {
-        _boundaries.push_back(
-            std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), wall_vel, wall_temp));
+        _boundaries.push_back(std::make_unique<MovingWallBoundary>(_grid.moving_wall_cells(), wall_vel, wall_temp));
     }
     if (not _grid.fixed_wall_cells().empty()) {
         _boundaries.push_back(std::make_unique<FixedWallBoundary>(_grid.fixed_wall_cells(), wall_temp));
     }
 
-    std::cout << std::endl;
+    print("\n");
 }
 
 void Case::set_file_names(std::string file_name) {
@@ -193,34 +215,13 @@ void Case::set_file_names(std::string file_name) {
     try {
         filesystem::create_directory(folder);
     } catch (const std::exception &e) {
-        std::cerr << "Output directory " << folder << " could not be created." << std::endl;
-        std::cerr << "Make sure that you have write permissions to the "
-                     "corresponding location"
-                  << std::endl;
+        eprintln("Output directory ", folder, " could not be created.");
+        eprintln("Make sure that you have write permissions to the corresponding location");
     }
 }
 
 /**
- * This function is the main simulation loop. In the simulation loop, following steps are required
- * - Calculate and apply velocity boundary conditions for all the boundaries in _boundaries container
- *   using applyVelocity() member function of Boundary class DONE
- * - Calculate fluxes (F and G) using calculate_fluxes() member function of Fields class.
- *   Flux consists of diffusion and convection part, which are located in Discretization class DONE
- * - Apply Flux boundary conditions using applyFlux() DONE
- * - Calculate right-hand-side of PPE using calculate_rs() member function of Fields class DONE
- * - Iterate the pressure poisson equation until the residual becomes smaller than the desired tolerance
- *   or the maximum number of the iterations are performed using solve() member function of PressureSolver DONE
- * - Update pressure boundary conditions after each iteration of the SOR solver Done
- * - Calculate the velocities u and v using calculate_velocities() member function of Fields class DONE
- * - calculate the maximal timestep size for the next iteration using calculate_dt() member function of Fields class
- * DONE
- * - Write vtk files using output_vtk() function DONE
- *
- * Please note that some classes such as PressureSolver, Boundary are abstract classes which means they only provide the
- * interface and/or common functions. You need to define functions with individual functionalities in inherited
- * classes such as MovingWallBoundary class.
- *
- * For information about the classes and functions, you can check the header files.
+ * This function is the main simulation loop.
  */
 void Case::simulate() {
     double t = 0.0;
@@ -228,69 +229,57 @@ void Case::simulate() {
     bool variable = dt == 0.;
     int timestep = 0;
     double output_counter = _output_freq;
+    int progress_counter = 0;
     int num_max_iter = 0;
 
-    std::cout << "Progress: \n";
+    println("Progress:");
+
+    output_vtk(0, Communication::rank());
 
     while (t < _t_end) {
         // Variable time step
         // If user chose 0, use dynamic time stepping
         if (variable) dt = _field.calculate_dt(_grid);
 
-        // Set velocity boundary conditions
-        for (auto &boundary : _boundaries) {
+        // Set boundary conditions
+        for (auto &boundary : _boundaries)
             boundary->applyVelocity(_field);
-        }
 
         // Calculate temperatures
         if (_field.energy_eq()) {
-            _field.calculate_temperatures(_grid);
-            for (auto &boundary : _boundaries) {
-                if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(&*boundary)) {
+            for (auto &boundary : _boundaries)
+                if (auto *temperature_boundary = dynamic_cast<TemperatureBoundary *>(boundary.get())) {
                     temperature_boundary->applyTemperature(_field);
-                }
-            }
+                };
+            _field.calculate_temperatures(_grid);
         }
 
         // Calculate fluxes
         _field.calculate_fluxes(_grid);
-        for (auto &boundary : _boundaries) {
+        for (auto &boundary : _boundaries)
             boundary->applyFlux(_field);
-        }
 
         // Calculate RHS of pressure equation
         _field.calculate_rs(_grid);
 
         // Solve Poisson equation
-        bool reached_tolerance = false;
-        for (int i = 0; i < _max_iter; i++) {
-            auto res = _pressure_solver->solve(_field, _grid, _boundaries);
-
-            // Apply pressure boundary conditions
-            for (auto &boundary : _boundaries) {
-                boundary->applyPressure(_field);
-            }
-
-            // Stop if desired tolerance reached
-            if (res < _tolerance) {
-                reached_tolerance = true;
-                break;
-            }
-        }
-        if (!reached_tolerance) {
-            num_max_iter++;
-        }
+        bool reached_tolerance = _pressure_solver->solve(_field, _grid, _boundaries);
+        if (!reached_tolerance) num_max_iter++;
 
         _field.calculate_velocities(_grid);
 
         if (t >= output_counter) {
-            output_vtk(timestep);
-            std::cout << 100 * t / _t_end << "% done";
-            if (variable) {
-                std::cout << " (dt = " << dt << ")";
-            }
-            std::cout << "\n";
+            output_vtk(timestep, Communication::rank());
             output_counter += _output_freq;
+        }
+
+        if (t >= progress_counter * _t_end / 100.) {
+            progress_counter++;
+            print(static_cast<int>(100 * t / _t_end), "% done");
+            if (variable) {
+                print(" (dt = ", dt, ")");
+            }
+            print("\n");
         }
 
         // Update time
@@ -298,10 +287,12 @@ void Case::simulate() {
         timestep++;
     }
 
-    std::cout << "Done.\n\nSummary:\n";
-    std::cout << "Number of iterations: " << timestep << "\n";
-    std::cout << "Number of non-convergent Poisson solutions: " << num_max_iter << " ("
-              << 100. * static_cast<double>(num_max_iter) / timestep << "%)";
+    println("Done.\n\nSummary:");
+    println("Number of iterations: ", timestep);
+    println("Number of non-convergent Poisson solutions: ", num_max_iter, " (",
+            100. * static_cast<double>(num_max_iter) / timestep, "%)");
+
+    if (Communication::use_mpi()) Communication::finalize();
 }
 
 void Case::output_vtk(int timestep, int my_rank) {
@@ -317,8 +308,8 @@ void Case::output_vtk(int timestep, int my_rank) {
     double x = _grid.domain().iminb * dx;
     double y = _grid.domain().jminb * dy;
 
-    { y += dy; }
-    { x += dx; }
+    y += dy;
+    x += dx;
 
     double z = 0;
     for (int col = 0; col < _grid.domain().size_y + 1; col++) {
@@ -419,10 +410,19 @@ void Case::output_vtk(int timestep, int my_rank) {
 }
 
 void Case::build_domain(Domain &domain, int imax_domain, int jmax_domain) {
-    domain.iminb = 0;
-    domain.jminb = 0;
-    domain.imaxb = imax_domain + 2;
-    domain.jmaxb = jmax_domain + 2;
-    domain.size_x = imax_domain;
-    domain.size_y = jmax_domain;
+    auto local_imax = imax_domain / Communication::dim(0);
+    if (Communication::coord(0) == Communication::dim(0) - 1) {
+        local_imax += imax_domain % Communication::dim(0);
+    }
+    auto local_jmax = jmax_domain / Communication::dim(1);
+    if (Communication::coord(1) == Communication::dim(1) - 1) {
+        local_jmax += jmax_domain % Communication::dim(1);
+    }
+
+    domain.iminb = imax_domain / Communication::dim(0) * Communication::coord(0);
+    domain.jminb = jmax_domain / Communication::dim(1) * Communication::coord(1);
+    domain.imaxb = domain.iminb + local_imax + 2;
+    domain.jmaxb = domain.jminb + local_jmax + 2;
+    domain.size_x = local_imax;
+    domain.size_y = local_jmax;
 }

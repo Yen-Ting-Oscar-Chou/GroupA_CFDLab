@@ -38,6 +38,8 @@ class Boundary {
   protected:
     Boundary(std::vector<Cell *> cells);
     std::vector<Cell *> _cells;
+
+    static void applyPressureNeumann(std::vector<Cell *> &cells, Fields &field);
 };
 
 /**

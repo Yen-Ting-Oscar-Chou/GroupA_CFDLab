@@ -60,12 +60,6 @@ class Case {
     /// Collection of all boundaries for the simulated case
     std::vector<std::unique_ptr<Boundary>> _boundaries;
 
-    /// Solver convergence tolerance
-    double _tolerance;
-
-    /// Maximum number of iterations for the solver
-    int _max_iter;
-
     /**
      * @brief Creating file names from given input data file
      *
