@@ -119,7 +119,7 @@ class FFT : public PressureSolver {
     virtual bool solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries);
 
   private:
-    Matrix<long double> _fft;
+    Matrix<double> _fft;
     fftw_plan _planf;
     fftw_plan _planb;
 };

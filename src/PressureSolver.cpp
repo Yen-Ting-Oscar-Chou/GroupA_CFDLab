@@ -152,7 +152,7 @@ bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boun
 FFT::FFT(Grid &grid) {
     auto x_len = grid.size_x();
     auto y_len = grid.size_y();
-    _fft = Matrix<long double>(x_len, y_len);
+    _fft = Matrix<double>(x_len, y_len);
     _planf = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT10, FFTW_REDFT10, FFTW_ESTIMATE);
     _planb = fftw_plan_r2r_2d(x_len, y_len, _fft.data(), _fft.data(), FFTW_REDFT01, FFTW_REDFT01, FFTW_ESTIMATE);
 }
@@ -176,11 +176,11 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     }
     fftw_execute(_planf);
     
-    long double Lx = grid.dx() * grid.size_x(); // local x grid length
-    long double Ly = grid.dy() * grid.size_y(); // local y grid length
-    long double k1;
-    long double k2;
-    long double denominator;
+    double Lx = grid.dx() * grid.size_x(); // local x grid length
+    double Ly = grid.dy() * grid.size_y(); // local y grid length
+    double k1;
+    double k2;
+    double denominator;
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             k1 = - M_PI * M_PI * i * i / (Lx * Lx);
@@ -195,9 +195,9 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     fftw_execute(_planb);
     //normalization following N scaling text in official fftw documentation
     //Scale factor for REDT10 / REDFT01
-    long double n1 = 2.0 * grid.size_x();
-    long double n2 = 2.0 * grid.size_y();
-    long double scale_factor = n1 * n2;
+    double n1 = 2.0 * grid.size_x();
+    double n2 = 2.0 * grid.size_y();
+    double scale_factor = n1 * n2;
     for (int j = 0; j < grid.size_y(); j++) {
         for (int i = 0; i < grid.size_x(); i++) {
             _fft(i, j) /= scale_factor;
@@ -212,13 +212,15 @@ bool FFT::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
     for (auto &boundary : boundaries) {
         boundary->applyPressure(field);
     }
-    double rloc = 0.0;
-    //Calculate residual
-    for (auto currentCell : grid.fluid_cells()) {
-        int i = currentCell->i();
-        int j = currentCell->j();
-        double val = Discretization::laplacian(field.p_matrix(), i, j) - field.rs(i, j);
-        rloc += (val * val);
-    }
+
+    //double rloc = 0.0;
+    ////Calculate residual
+    //for (auto currentCell : grid.fluid_cells()) {
+    //    int i = currentCell->i();
+    //    int j = currentCell->j();
+    //    double val = Discretization::laplacian(field.p_matrix(), i, j) - field.rs(i, j);
+    //    rloc += (val * val);
+    //}
+
     return true;
 }
