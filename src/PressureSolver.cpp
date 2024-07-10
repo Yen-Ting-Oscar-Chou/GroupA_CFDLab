@@ -54,7 +54,6 @@ bool SOR::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Bou
 }
 
 CG::CG(const Grid &grid, int max_iter, double tolerance) : _max_iter(max_iter), _tolerance(tolerance) {
-    // TODO: Remove 2, change indexing
     _r = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
     _r_old = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
     _d = Matrix<double>(grid.size_x() + 2, grid.size_y() + 2);
@@ -62,7 +61,7 @@ CG::CG(const Grid &grid, int max_iter, double tolerance) : _max_iter(max_iter), 
 }
 
 bool CG::solve(Fields &field, Grid &grid, const std::vector<std::unique_ptr<Boundary>> &boundaries) {
-    // for now: x0 = 0
+    // Initial guess: x0 = 0
     double n_cells_loc = grid.fluid_cells().size();
     double n_cells = Communication::reduce_sum(std::array{n_cells_loc})[0];
     double res = 0.;
