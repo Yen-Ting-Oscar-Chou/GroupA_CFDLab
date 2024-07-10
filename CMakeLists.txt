@@ -36,7 +36,7 @@ if(APPLE)
     target_link_libraries(fluidchen PRIVATE fftw3)
 elseif(UNIX)
     find_package(FFTW3 REQUIRED)
-    target_link_libraries(fluidchen PRIVATE FFTW3)
+    target_link_libraries(fluidchen PRIVATE fftw3)
 endif()
 
 # Testing
