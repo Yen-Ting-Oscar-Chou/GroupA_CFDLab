@@ -94,4 +94,13 @@ class Case {
      * @param[in] Number of cells in y-direction for this MPI rank
      */
     void build_domain(Domain &domain, int imax_domain, int jmax_domain);
+
+    /**
+     * @brief Determine the solver to be used
+     *
+     * Determines the solver to be used based on user input.
+     *
+     * @return Solver name
+     */
+    solver_type determine_solver();
 };

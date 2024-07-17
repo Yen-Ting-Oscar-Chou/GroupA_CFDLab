@@ -5,6 +5,7 @@ This code is known to work on all currently supported Ubuntu LTS versions (22.04
 - CMake, to configure the build.
 - The VTK library, to generate result files. libvtk7 and libvtk9 are known to work.
 - OpenMPI.
+- FFTW3.
 
 ## Build options
 By default, fluidchen is installed in DEBUG mode. To obtain full performance, you can execute cmake as
@@ -51,3 +52,10 @@ In order to use MPI, set `mpi` to `true` in the `.dat` file. Then, run the file 
 mpirun -n {p} ./fluidchen ../example_cases/LidDrivenCavity/LidDrivenCavity.dat
 ```
 By default, the decomposition of the spatial domain is automatically handled. If this is not desired, `iproc` and `jproc` can be specified in the `.dat` file.
+
+
+## Linear solver
+In order to switch the linear solver, set `solver`. The options are:
+- `sor`: successive over-relaxation
+- `cg`: conjugate gradient
+- `fft`: fast-fourier transform

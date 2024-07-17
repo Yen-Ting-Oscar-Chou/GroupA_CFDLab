@@ -1,0 +1,4 @@
+Benchmark 1: mpirun -n 4 cmake-build-release/fluidchen example_cases/Channel/Channel.dat
+  Time (mean ± σ):      2.874 s ±  0.006 s    [User: 6.715 s, System: 0.504 s]
+  Range (min … max):    2.865 s …  2.889 s    10 runs
+ 

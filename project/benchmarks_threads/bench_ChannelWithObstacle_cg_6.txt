@@ -1,0 +1,1 @@
+Benchmark 1: mpirun -n 6 cmake-build-release/fluidchen example_cases/ChannelWithObstacle/ChannelWithObstacle.dat
