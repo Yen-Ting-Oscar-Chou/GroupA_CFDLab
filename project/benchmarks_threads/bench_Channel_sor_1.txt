@@ -1,0 +1,4 @@
+Benchmark 1: cmake-build-release/fluidchen example_cases/Channel/Channel.dat
+  Time (mean ± σ):      4.097 s ±  0.026 s    [User: 3.913 s, System: 0.173 s]
+  Range (min … max):    4.073 s …  4.141 s    10 runs
+ 

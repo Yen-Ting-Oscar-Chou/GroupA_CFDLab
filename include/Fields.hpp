@@ -102,6 +102,8 @@ class Fields {
     /// pressure matrix access and modify
     Matrix<double> &p_matrix();
 
+    Matrix<double> &rs_matrix();
+
   private:
     /// x-velocity matrix
     Matrix<double> _U;

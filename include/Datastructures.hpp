@@ -106,6 +106,8 @@ template <typename T> class Matrix {
     /// get the number of elements in y direction
     int num_rows() const { return _num_rows; }
 
+    T* data() { return _container.data(); }
+
   private:
     /// Number of elements in x direction
     int _num_cols;

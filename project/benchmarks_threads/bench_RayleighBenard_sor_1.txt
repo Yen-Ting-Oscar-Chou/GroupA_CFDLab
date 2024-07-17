@@ -1,0 +1,4 @@
+Benchmark 1: cmake-build-release/fluidchen example_cases/RayleighBenard/RayleighBenard.dat
+  Time (mean ± σ):     40.112 s ±  0.233 s    [User: 39.970 s, System: 0.080 s]
+  Range (min … max):   39.960 s … 40.707 s    10 runs
+ 

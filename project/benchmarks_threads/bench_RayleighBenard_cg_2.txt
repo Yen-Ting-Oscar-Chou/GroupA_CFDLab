@@ -1,0 +1,4 @@
+Benchmark 1: mpirun -n 2 cmake-build-release/fluidchen example_cases/RayleighBenard/RayleighBenard.dat
+  Time (mean ± σ):     35.983 s ±  0.166 s    [User: 71.597 s, System: 0.179 s]
+  Range (min … max):   35.789 s … 36.249 s    10 runs
+ 

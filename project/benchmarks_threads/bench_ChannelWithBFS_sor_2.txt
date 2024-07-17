@@ -1,0 +1,4 @@
+Benchmark 1: mpirun -n 2 cmake-build-release/fluidchen example_cases/ChannelWithBFS/ChannelWithBFS.dat
+  Time (mean ± σ):      2.398 s ±  0.004 s    [User: 2.515 s, System: 0.167 s]
+  Range (min … max):    2.392 s …  2.406 s    10 runs
+ 

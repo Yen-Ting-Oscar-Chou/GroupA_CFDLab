@@ -11,4 +11,5 @@ border_position invert_direction(border_position direction){
     case border_position::RIGHT:
         return border_position::LEFT;
     }
+    
 }

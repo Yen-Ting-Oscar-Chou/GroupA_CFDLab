@@ -1,0 +1,4 @@
+Benchmark 1: cmake-build-release/fluidchen example_cases/FluidTrap/FluidTrap.dat
+  Time (mean ± σ):      4.999 s ±  0.016 s    [User: 4.792 s, System: 0.197 s]
+  Range (min … max):    4.980 s …  5.032 s    10 runs
+ 

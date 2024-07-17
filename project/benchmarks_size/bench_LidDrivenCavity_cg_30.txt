@@ -1,0 +1,4 @@
+Benchmark 1: cmake-build-release/fluidchen example_cases/LidDrivenCavity/LidDrivenCavity.dat
+  Time (mean ± σ):      1.203 s ±  0.005 s    [User: 1.116 s, System: 0.084 s]
+  Range (min … max):    1.197 s …  1.213 s    10 runs
+ 

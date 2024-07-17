@@ -51,6 +51,7 @@ Case::Case(std::string file_name, int argn, char **args) {
     double beta{};                     /* thermal extension coefficient */
     int num_walls{};                   /* number of walls */
     std::map<int, double> wall_temp{}; /* wall temperatures */
+    solver_type solver = solver_type::SOR; /* linear solver for PPE */
 
     if (file.is_open()) {
 
@@ -105,6 +106,17 @@ Case::Case(std::string file_name, int argn, char **args) {
                     int num = stoi(var.substr(10));
                     file >> wall_temp[num];
                 }
+                if (var == "solver") {
+                    std::string temp{};
+                    file >> temp;
+                    if (temp == "sor" || temp == "SOR") {
+                        solver = solver_type::SOR;
+                    } else if (temp == "cg" || temp == "CG") {
+                        solver = solver_type::CG;
+                    } else if (temp == "fft" || temp == "FFT") {
+                        solver = solver_type::FFT;
+                    }
+                }
             }
         }
     }
@@ -112,11 +124,13 @@ Case::Case(std::string file_name, int argn, char **args) {
 
     if (mpi) {
         Communication::init_parallel(&argn, &args, iproc, jproc);
+        println("Using MPI with ", Communication::size(), " processes.");
     } else {
         if (iproc != 0 || jproc != 0) {
             eprintln("\033[1;33mWarning: Number of processors specified, but MPI disabled.\033[0m");
         }
         Communication::init_serial();
+        println("Using serial version.");
     }
 
     println("Using configuration file ", file_name, "...");
@@ -156,7 +170,22 @@ Case::Case(std::string file_name, int argn, char **args) {
     }
 
     _discretization = Discretization(domain.dx, domain.dy, gamma);
-    _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+
+
+    switch (solver) {
+    case solver_type::SOR:
+        println("Using SOR solver.");
+        _pressure_solver = std::make_unique<SOR>(omg, itermax, eps);
+        break;
+    case solver_type::CG:
+        println("Using CG solver.");
+        _pressure_solver = std::make_unique<CG>(_grid, itermax, eps);
+        break;
+    case solver_type::FFT:
+        println("Using FFT solver.");
+        _pressure_solver = std::make_unique<FFT>(_grid);
+        break;
+    }
 
     // Construct boundaries
     if (not _grid.inflow_cells().empty()) {

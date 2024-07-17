@@ -272,7 +272,6 @@ void OutflowBoundary::applyPressure(Fields &field) {
     for (auto cell : _cells) {
         auto i = cell->i();
         auto j = cell->j();
-
         // left boundary
         if (cell->is_border(border_position::RIGHT)) {
             field.p(i, j) = -field.p(i + 1, j);
@@ -289,6 +288,7 @@ void OutflowBoundary::applyPressure(Fields &field) {
         if (cell->is_border(border_position::BOTTOM)) {
             field.p(i, j) = -field.p(i, j - 1);
         }
+        
     }
 }
 
